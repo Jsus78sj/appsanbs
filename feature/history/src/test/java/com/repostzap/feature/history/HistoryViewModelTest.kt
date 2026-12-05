@@ -116,8 +116,7 @@ private class FakeHistoryRepository : CleanupHistoryRepository {
     override fun observeLiveRemovedTotal(): Flow<Int> = totalFlow
     override fun observeAllRemovedTotal(): Flow<Int> = totalFlow
     override suspend fun saveRunWithEntries(run: CleanupRun, entries: List<CleanupLogEntry>) = Unit
-    override suspend fun exportAllToCsv(outputStream: OutputStream): Int { outputStream.write("h
-".toByteArray()); return exportedRowCount }
+    override suspend fun exportAllToCsv(outputStream: OutputStream): Int { outputStream.write("h\n".toByteArray()); return exportedRowCount }
     override suspend fun clearAllHistory() { runsFlow.value = emptyList(); totalFlow.value = 0 }
 }
 
