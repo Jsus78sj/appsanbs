@@ -37,7 +37,7 @@ class TikTokWebViewSessionEngineTest {
     @Test
     fun scanReposts_extractsItemsFromWebViewPayload() = runTest {
         val bridge = FakeWebViewScriptBridge(
-            attached = true,
+            isAttached = true,
             url = "https://www.tiktok.com/@abdullah",
             snapshotText = "Profile Reposts",
             extractedJson = """[{"id":"7311","videoUrl":"https://www.tiktok.com/@ui/video/7311","authorHandle":"@ui","caption":"Color tokens","thumbnailUrl":null}]""",
