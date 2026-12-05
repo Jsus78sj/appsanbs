@@ -45,6 +45,7 @@ class TikTokWebViewSessionEngineTest {
         val engine = buildEngine(bridge)
         engine.scanReposts().test {
             assertThat((awaitItem() as ScanEvent.Progress).foundCount).isEqualTo(1)
+            assertThat((awaitItem() as ScanEvent.Progress).foundCount).isEqualTo(1)
             val completed = awaitItem() as ScanEvent.Completed
             awaitComplete()
             assertThat(completed.items).hasSize(1)
