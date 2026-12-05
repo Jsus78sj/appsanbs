@@ -17,13 +17,10 @@
   "unrepostButtonSelectors": [
     "[data-e2e='repost-icon']",
     "button[aria-label*='Remove repost']",
-    "button[aria-label*='Repost']",
     "button[aria-label*='إزالة إعادة النشر']"
   ],
   "captchaUrlPatterns": [
     "captcha",
-    "verify",
-    "challenge",
     "ttwid-verify"
   ],
   "captchaDomSignatures": [
@@ -36,10 +33,7 @@
   "rateLimitSignatures": [
     "too many attempts",
     "you're tapping too fast",
-    "try again later",
-    "rate limit",
-    "أنت تنقر بسرعة كبيرة",
-    "حاول مرة أخرى لاحقاً"
+    "أنت تنقر بسرعة كبيرة"
   ],
   "sessionExpiredUrlPatterns": [
     "/login",
