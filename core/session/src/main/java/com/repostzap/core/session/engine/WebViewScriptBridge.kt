@@ -7,7 +7,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -45,9 +49,15 @@ class AndroidWebViewScriptBridge @Inject constructor(
     override suspend fun navigateTo(url: String): Result<Unit> =
         withContext(Dispatchers.Main.immediate) {
             val view = resolveWebView()
-            runCatching {
+            // Wait for the page to finish loading (bounded) instead of relying only on fixed sleeps.
+            val finished = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MS) { sessionWebViewHost.pageFinished.first() }
+            }
+            val result = runCatching {
                 view.loadUrl(url)
             }.onFailure { if (it is CancellationException) throw it }
+            if (result.isSuccess) finished.await() else finished.cancel()
+            result
         }
 
     override suspend fun currentUrl(): String? = withContext(Dispatchers.Main.immediate) {
@@ -71,6 +81,10 @@ class AndroidWebViewScriptBridge @Inject constructor(
                 Result.failure(e)
             }
         }
+
+    private companion object {
+        const val PAGE_LOAD_TIMEOUT_MS = 15_000L
+    }
 
     private suspend fun resolveWebView(): WebView =
         explicitWebViewRef?.get() ?: sessionWebViewHost.ensureRetainedWebView()

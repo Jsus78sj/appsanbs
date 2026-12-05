@@ -20,6 +20,9 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 
 interface SessionWebViewUiListener {
@@ -45,6 +48,11 @@ class SessionWebViewHost @Inject constructor(
 
     @Volatile
     private var uiListener: SessionWebViewUiListener? = null
+
+    private val _pageFinished = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    /** Emits the URL each time the retained WebView finishes loading a page. */
+    val pageFinished: SharedFlow<String> = _pageFinished.asSharedFlow()
 
     val isReady: Boolean
         get() = retainedWebView != null
@@ -170,6 +178,7 @@ class SessionWebViewHost @Inject constructor(
                     val resolvedUrl = url ?: TikTokSessionPolicy.LOGIN_URL
                     val cookies = CookieManager.getInstance().getCookie(TikTokSessionPolicy.ORIGIN_URL)
                     CookieManager.getInstance().flush()
+                    _pageFinished.tryEmit(resolvedUrl)
                     uiListener?.onPageFinished(resolvedUrl, cookies)
                 }
 
