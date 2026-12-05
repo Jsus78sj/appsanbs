@@ -29,7 +29,7 @@ class CsvExporter @Inject constructor() {
             sb.append(escapeField(entry.authorHandle)).append(',')
             sb.append(escapeField(entry.videoId)).append(',')
             sb.append(escapeField(entry.videoUrl)).append(',')
-            sb.append(escapeField(entry.caption))
+            sb.append(escapeField(neutralizeFormula(entry.caption)))
             sb.append(CRLF)
         }
         return sb.toString()
@@ -41,6 +41,9 @@ class CsvExporter @Inject constructor() {
         outputStream.flush()
     }
 
+    internal fun neutralizeFormula(raw: String): String =
+        if (raw.isNotEmpty() && raw[0] in FORMULA_PREFIXES) "'" + raw else raw
+
     internal fun escapeField(raw: String): String {
         val needsQuotes = raw.any { it == ',' || it == '"' || it == '\n' || it == '\r' }
         if (!needsQuotes) return raw
@@ -51,6 +54,7 @@ class CsvExporter @Inject constructor() {
     companion object {
         const val UTF8_BOM = "\uFEFF"
         const val HEADER_LINE = "run_id,removed_at_utc,status,author_handle,video_id,video_url,caption"
+        private val FORMULA_PREFIXES = charArrayOf('=', '+', '-', '@', '\t', '\r')
         private const val CRLF = "\r\n"
     }
 }
