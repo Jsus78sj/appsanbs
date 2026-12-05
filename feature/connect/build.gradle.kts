@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.repostzap.feature.connect"
-    compileSdk = 35 // VERIFY
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24

@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.repostzap.core.data"
-    compileSdk = 35 // VERIFY
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24
