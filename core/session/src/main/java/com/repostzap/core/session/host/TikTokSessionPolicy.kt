@@ -6,7 +6,7 @@ object TikTokSessionPolicy {
     const val ORIGIN_URL = "https://www.tiktok.com"
     const val LOGIN_URL = "https://www.tiktok.com/login"
 
-    private val authCookieKeys = listOf("sessionid=", "sid_tt=", "uid_tt=", "sessionid_ss=")
+    private val authCookieKeys = listOf("sessionid=", "sid_tt=", "sessionid_ss=")
     private val allowedHostSuffixes = listOf(
         "tiktok.com",
         "tiktokv.com",
