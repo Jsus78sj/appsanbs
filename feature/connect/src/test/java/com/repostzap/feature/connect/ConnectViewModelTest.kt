@@ -16,6 +16,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -106,7 +107,7 @@ class ConnectViewModelTest {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectMainDispatcherRule(
-    private val dispatcher: StandardTestDispatcher = StandardTestDispatcher(),
+    private val dispatcher: TestDispatcher = StandardTestDispatcher(),
 ) : TestWatcher() {
     override fun starting(description: Description) { Dispatchers.setMain(dispatcher) }
     override fun finished(description: Description) { Dispatchers.resetMain() }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -88,7 +89,7 @@ class ReferralsViewModelTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ReferralsMainDispatcherRule(private val dispatcher: StandardTestDispatcher = StandardTestDispatcher()) : TestWatcher() {
+class ReferralsMainDispatcherRule(private val dispatcher: TestDispatcher = StandardTestDispatcher()) : TestWatcher() {
     override fun starting(description: Description) { Dispatchers.setMain(dispatcher) }
     override fun finished(description: Description) { Dispatchers.resetMain() }
 }

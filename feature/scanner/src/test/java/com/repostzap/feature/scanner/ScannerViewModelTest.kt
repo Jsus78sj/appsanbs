@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -104,7 +105,7 @@ class ScannerViewModelTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ScannerMainDispatcherRule(private val dispatcher: StandardTestDispatcher = StandardTestDispatcher()) : TestWatcher() {
+class ScannerMainDispatcherRule(private val dispatcher: TestDispatcher = StandardTestDispatcher()) : TestWatcher() {
     override fun starting(description: Description) { Dispatchers.setMain(dispatcher) }
     override fun finished(description: Description) { Dispatchers.resetMain() }
 }
