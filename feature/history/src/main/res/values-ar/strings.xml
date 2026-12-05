@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_title">سجل التنظيف</string>
+    <plurals name="history_total_cleaned">
+        <item quantity="zero">لم تُزل أي إعادات نشر بعد</item>
+        <item quantity="one">أُزيلت إعادة نشر واحدة بأمان</item>
+        <item quantity="two">أُزيلت إعادتا نشر بأمان</item>
+        <item quantity="few">أُزيلت %1$d إعادات نشر بأمان</item>
+        <item quantity="many">أُزيلت %1$d إعادة نشر بأمان</item>
+        <item quantity="other">أُزيلت %1$d إعادة نشر بأمان</item>
+    </plurals>
+    <plurals name="history_runs_count">
+        <item quantity="zero">لا توجد عمليات</item>
+        <item quantity="one">عملية تنظيف واحدة</item>
+        <item quantity="two">عمليتا تنظيف</item>
+        <item quantity="few">%1$d عمليات تنظيف</item>
+        <item quantity="many">%1$d عملية تنظيف</item>
+        <item quantity="other">%1$d عملية تنظيف</item>
+    </plurals>
+    <string name="history_cta_export_csv">تصدير كـ CSV</string>
+    <string name="history_cta_exporting">جارٍ تصدير CSV…</string>
+    <string name="history_cta_clear">حذف السجل</string>
+    <string name="history_mode_demo">وضع تجريبي</string>
+    <string name="history_mode_live">جلسة حقيقية</string>
+    <string name="history_run_removed_summary">أُزيل %1$d من %2$d</string>
+    <string name="history_run_failed_note"> • تعذّر %1$d</string>
+    <string name="history_reason_completed">مكتمل</string>
+    <string name="history_reason_daily_limit">وصل الحد اليومي</string>
+    <string name="history_reason_paused">متوقف مؤقتاً</string>
+    <string name="history_reason_stopped">أوقفته أنت</string>
+    <string name="history_reason_captcha">توقّف وقائي (Captcha)</string>
+    <string name="history_reason_rate_limit">توقّف تهدئة وقائي</string>
+    <string name="history_reason_network">انقطع الاتصال</string>
+    <string name="history_reason_session">انتهت الجلسة</string>
+    <string name="history_empty_title">لا يوجد سجل تنظيف بعد</string>
+    <string name="history_empty_desc">تُحفظ كل عملية تنظيف محلياً على هاتفك لتتمكن من مراجعتها أو تصديرها كملف CSV.</string>
+    <string name="history_empty_cta">جرّب النسخة التجريبية</string>
+    <string name="history_error_title">تعذّر تحميل سجل التنظيف</string>
+    <string name="history_error_desc">لم نتمكن من قراءة السجل المحلي حالياً.</string>
+    <string name="history_error_retry">إعادة المحاولة</string>
+    <string name="history_clear_dialog_title">حذف سجل التنظيف بالكامل؟</string>
+    <string name="history_clear_dialog_body">سيُحذف سجل العمليات وتفاصيل CSV المحفوظة على هاتفك نهائياً. لن يتأثر حسابك أو حدك اليومي.</string>
+    <string name="history_clear_dialog_confirm">حذف السجل</string>
+    <string name="history_clear_dialog_cancel">إلغاء</string>
+    <string name="history_snackbar_export_success">تم تصدير %1$d سجل إلى ملف CSV بنجاح.</string>
+    <string name="history_snackbar_export_failed">تعذّر تصدير ملف CSV. أعد المحاولة.</string>
+    <string name="history_snackbar_cleared">تم حذف سجل التنظيف.</string>
+</resources>

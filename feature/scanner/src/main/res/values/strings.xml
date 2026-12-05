@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scanner_title">Scan &amp; Review</string>
+    <string name="scanner_demo_pill">Demo Mode</string>
+    <string name="scanner_rescan_a11y">Rescan reposts</string>
+    <string name="scanner_scanning_progress">Scanning profile reposts… %1$d found so far</string>
+    <string name="scanner_search_placeholder">Filter by @creator or caption</string>
+    <string name="scanner_search_clear_a11y">Clear search</string>
+    <plurals name="scanner_found_count">
+        <item quantity="one">%1$d repost found</item>
+        <item quantity="other">%1$d reposts found</item>
+    </plurals>
+    <string name="scanner_counts_summary">Remove: %1$d • Keep: %2$d</string>
+    <string name="scanner_no_touch_note">Nothing is removed until you confirm.</string>
+    <string name="scanner_select_all_remove">Remove All</string>
+    <string name="scanner_keep_all">Keep All</string>
+    <string name="scanner_badge_remove">Remove</string>
+    <string name="scanner_badge_keep">Keep</string>
+    <string name="scanner_thumb_ratio">9:16</string>
+    <string name="scanner_cta_review_confirm">Review &amp; Confirm Removal (%1$d)</string>
+    <string name="scanner_cta_nothing_selected">Select at least 1 repost to remove</string>
+    <string name="scanner_empty_title">Your profile is clean</string>
+    <string name="scanner_empty_desc">No reposts were found on this profile yet. Start a fresh scan or try Demo Mode.</string>
+    <string name="scanner_empty_cta">Scan Reposts Now</string>
+    <string name="scanner_search_empty_title">No matching reposts</string>
+    <string name="scanner_search_empty_desc">No scanned reposts match your current filter.</string>
+    <string name="scanner_search_empty_cta">Clear Filter</string>
+    <string name="scanner_error_webview_title">Session window is not ready</string>
+    <string name="scanner_error_webview_desc">Reconnect your local TikTok session before starting a live scan.</string>
+    <string name="scanner_error_selector_title">Could not read Reposts tab</string>
+    <string name="scanner_error_selector_desc">TikTok layout may have shifted. Retry scanning or reconnect your session.</string>
+    <string name="scanner_error_safety_title">Scan paused for account safety</string>
+    <string name="scanner_error_safety_desc">TikTok requested verification or sign-in. Open your session to verify first.</string>
+    <string name="scanner_error_retry">Retry Scan</string>
+    <string name="scanner_error_reconnect">Open Session</string>
+    <string name="scanner_confirm_title">Confirm Repost Removal</string>
+    <string name="scanner_confirm_body">RepostZap will remove %1$d selected reposts and keep %2$d safe, running at a gentle human pace inside your local session.</string>
+    <string name="scanner_confirm_quota_note">Remaining daily limit today: %1$d of %2$d. Any backlog resumes safely tomorrow.</string>
+    <string name="scanner_confirm_demo_note">Demo Mode active: no real TikTok account or daily quota will be touched.</string>
+    <string name="scanner_confirm_primary">Confirm &amp; Start Cleanup (%1$d)</string>
+    <string name="scanner_confirm_cancel">Cancel &amp; Keep Reviewing</string>
+</resources>

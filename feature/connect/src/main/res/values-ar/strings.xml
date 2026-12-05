@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_title">ربط جلسة TikTok</string>
+    <string name="connect_back_a11y">رجوع</string>
+    <string name="connect_privacy_pill">جلسة محلية على هاتفك فقط — لا نحفظ كلمة مرورك</string>
+    <string name="connect_status_waiting">سجّل الدخول بشكل طبيعي داخل TikTok، وسيتحقق التطبيق من جاهزية الجلسة تلقائياً.</string>
+    <string name="connect_status_ready">تم التحقق من جلستك محلياً. جاهز لفحص إعادات النشر.</string>
+    <string name="connect_cta_confirm">الجلسة جاهزة — ابدأ الفحص</string>
+    <string name="connect_cta_waiting">بانتظار تسجيل الدخول إلى TikTok…</string>
+    <string name="connect_error_title">تعذّر تحميل صفحة تسجيل الدخول</string>
+    <string name="connect_error_desc">تحقق من اتصالك بالإنترنت أو أعد تحميل صفحة الدخول المحلية.</string>
+    <string name="connect_error_retry">إعادة تحميل الصفحة</string>
+    <string name="connect_offline_title">يلزم اتصال بالإنترنت لربط الجلسة</string>
+    <string name="connect_offline_desc">أعد الاتصال لتسجيل الدخول إلى TikTok، أو جرّب الوضع التجريبي المدمج بدون إنترنت.</string>
+    <string name="connect_offline_demo_cta">تشغيل الوضع التجريبي أوفلاين</string>
+</resources>

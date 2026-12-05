@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cleaner_title">التنظيف المباشر</string>
+    <string name="cleaner_back_a11y">رجوع</string>
+    <string name="cleaner_channel_name">تقدّم تنظيف الريبوستات</string>
+    <string name="cleaner_channel_desc">يعرض التقدم المباشر وتنبيهات التوقف الوقائي أثناء إزالة إعادات النشر.</string>
+    <string name="cleaner_notif_title_running">جارٍ التنظيف بإيقاع هادئ…</string>
+    <string name="cleaner_notif_title_paused">التنظيف متوقف مؤقتاً</string>
+    <string name="cleaner_notif_title_safety">توقّف وقائي لحماية الحساب</string>
+    <string name="cleaner_notif_body_progress">أُزيل %1$d من %2$d • الإيقاع البشري مفعّل</string>
+    <string name="cleaner_pill_running">إيقاع بشري هادئ (4–9 ثوانٍ)</string>
+    <string name="cleaner_pill_demo">إيقاع الوضع التجريبي</string>
+    <string name="cleaner_pill_paused">متوقف مؤقتاً</string>
+    <string name="cleaner_pill_completed">اكتمل التنظيف بأمان</string>
+    <string name="cleaner_pill_safety">توقّف وقائي للحساب</string>
+    <string name="cleaner_progress_ratio">%1$d / %2$d</string>
+    <string name="cleaner_next_delay">الخطوة التالية خلال %1$d ث • المتبقي اليوم: %2$d</string>
+    <string name="cleaner_remaining_today">المتبقي من حد اليوم: %1$d</string>
+    <string name="cleaner_current_working">جارٍ معالجة %1$s</string>
+    <string name="cleaner_last_removed">تمت إزالة %1$s بنجاح</string>
+    <string name="cleaner_cta_pause">إيقاف مؤقت</string>
+    <string name="cleaner_cta_resume">استئناف التنظيف</string>
+    <string name="cleaner_cta_stop">إنهاء الجلسة</string>
+    <string name="cleaner_cta_view_history">عرض سجل التنظيف</string>
+    <string name="cleaner_cta_go_scanner">الذهاب للفحص</string>
+    <string name="cleaner_empty_title">لا توجد عملية تنظيف نشطة</string>
+    <string name="cleaner_empty_desc">افحص إعادات النشر أولاً وأكّد ما تريد حذفه قبل بدء التشغيل.</string>
+    <string name="cleaner_safety_captcha_title">مطلوب تحقق Captcha</string>
+    <string name="cleaner_safety_captcha_desc">طلب TikTok تحققاً، فأوقفنا الطابور فوراً لحماية حسابك.</string>
+    <string name="cleaner_safety_limit_title">وصلت للحد اليومي الآمن</string>
+    <string name="cleaner_safety_limit_desc">أكملت حصتك الهادئة لليوم. يتصفّر الحد تلقائياً عند منتصف الليل.</string>
+    <string name="cleaner_safety_rate_title">فترة تهدئة لحماية حسابك</string>
+    <string name="cleaner_safety_rate_desc">أشار TikTok لتهدئة الإيقاع، فتوقف التطبيق تلقائياً لحماية ملفك.</string>
+    <string name="cleaner_safety_session_title">انتهت صلاحية جلسة TikTok</string>
+    <string name="cleaner_safety_session_desc">افتح جلستك المحلية وسجّل الدخول مجدداً لاستكمال التنظيف.</string>
+    <string name="cleaner_safety_offline_title">انقطع الاتصال — توقّف التشغيل</string>
+    <string name="cleaner_safety_offline_desc">أعد الاتصال بالإنترنت لاستئناف التنظيف بأمان.</string>
+    <string name="cleaner_cta_open_session">فتح الجلسة للتحقق</string>
+    <string name="cleaner_cta_finish_today">الاكتفاء بهذا القدر اليوم</string>
+    <string name="cleaner_leave_dialog_title">إيقاف التنظيف النشط؟</string>
+    <string name="cleaner_leave_dialog_body">العناصر التي أُزيلت محفوظة في السجل، ولن يُمس ما تبقّى من مقاطع.</string>
+    <string name="cleaner_leave_dialog_confirm">إيقاف ومغادرة</string>
+    <string name="cleaner_leave_dialog_stay">البقاء هنا</string>
+    <string name="cleaner_notif_denied_note">الإشعارات معطّلة؛ أبقِ هذه الشاشة مفتوحة لمتابعة التقدم.</string>
+</resources>

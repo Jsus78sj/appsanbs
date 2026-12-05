@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_title">Cleanup History</string>
+    <plurals name="history_total_cleaned">
+        <item quantity="one">%1$d repost cleaned safely</item>
+        <item quantity="other">%1$d reposts cleaned safely</item>
+    </plurals>
+    <plurals name="history_runs_count">
+        <item quantity="one">%1$d cleanup run</item>
+        <item quantity="other">%1$d cleanup runs</item>
+    </plurals>
+    <string name="history_cta_export_csv">Export CSV</string>
+    <string name="history_cta_exporting">Exporting CSV…</string>
+    <string name="history_cta_clear">Delete History</string>
+    <string name="history_mode_demo">Demo Mode</string>
+    <string name="history_mode_live">Live Session</string>
+    <string name="history_run_removed_summary">%1$d of %2$d removed</string>
+    <string name="history_run_failed_note"> • %1$d skipped</string>
+    <string name="history_reason_completed">Completed</string>
+    <string name="history_reason_daily_limit">Daily limit reached</string>
+    <string name="history_reason_paused">Paused</string>
+    <string name="history_reason_stopped">Stopped by you</string>
+    <string name="history_reason_captcha">Captcha safety pause</string>
+    <string name="history_reason_rate_limit">Cooldown safety pause</string>
+    <string name="history_reason_network">Connection lost</string>
+    <string name="history_reason_session">Session expired</string>
+    <string name="history_empty_title">No cleanup runs yet</string>
+    <string name="history_empty_desc">Every confirmed cleanup run is logged locally on your device for review or CSV export.</string>
+    <string name="history_empty_cta">Try Built-in Demo</string>
+    <string name="history_error_title">Could not load cleanup history</string>
+    <string name="history_error_desc">Your local history database could not be read right now.</string>
+    <string name="history_error_retry">Retry</string>
+    <string name="history_clear_dialog_title">Delete all cleanup history?</string>
+    <string name="history_clear_dialog_body">This permanently deletes all saved runs and CSV log entries from your phone. Your TikTok account and daily quota are not affected.</string>
+    <string name="history_clear_dialog_confirm">Delete History</string>
+    <string name="history_clear_dialog_cancel">Cancel</string>
+    <string name="history_snackbar_export_success">Exported %1$d log entries to CSV.</string>
+    <string name="history_snackbar_export_failed">Could not export CSV file. Retry.</string>
+    <string name="history_snackbar_cleared">Cleanup history deleted.</string>
+</resources>

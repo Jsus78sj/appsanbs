@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_ui_loading_default">جارٍ التحميل بهدوء…</string>
+    <string name="core_ui_offline_title">لا يوجد اتصال بالإنترنت</string>
+    <string name="core_ui_offline_subtitle">الوضع التجريبي، وسجل التنظيف، وتصدير CSV لا تزال متاحة.</string>
+    <string name="core_ui_cooldown_badge">توقّف وقائي للحساب</string>
+    <string name="core_ui_cooldown_title">فترة تهدئة لحماية حسابك</string>
+    <string name="core_ui_cooldown_remaining">يعود العمل خلال %1$s</string>
+    <string name="core_ui_quota_title">الحد اليومي الآمن</string>
+    <string name="core_ui_quota_ratio">%1$d/%2$d</string>
+    <string name="core_ui_quota_subtitle">يتبقى %1$d من %2$d اليوم • يتصفّر منتصف الليل (%3$s)</string>
+    <string name="core_ui_quota_hard_cap">السقف الصارم: %1$d/يوم</string>
+    <string name="core_ui_quota_a11y">يتبقى %1$d من أصل %2$d إزالة يومية</string>
+    <string name="core_ui_health_healthy">صحة الحساب: سليمة</string>
+    <string name="core_ui_health_cooling">صحة الحساب: فترة تهدئة</string>
+    <string name="core_ui_health_captcha">صحة الحساب: توقّف عند Captcha</string>
+</resources>

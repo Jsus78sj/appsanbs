@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="referrals_title">مكافآت الدعوة والسقف اليومي</string>
+    <string name="referrals_limit_ratio">%1$d / %2$d</string>
+    <string name="referrals_limit_caption">حدك اليومي النشط مقابل السقف الصارم</string>
+    <string name="referrals_formula">الأساسي %1$d + سلامة الحساب %2$d + دعوات موثقة %3$d = %4$d/يوم</string>
+    <string name="referrals_cap_reached_pill">وصلت للسقف الصارم 150/يوم</string>
+    <string name="referrals_health_hold_note">تتوقف الزيادات مؤقتاً حتى تعود صحة حسابك إلى حالة سليمة.</string>
+    <string name="referrals_invites_title">الدعوات الموثقة</string>
+    <plurals name="referrals_invites_count">
+        <item quantity="zero">لا توجد دعوات موثقة بعد</item>
+        <item quantity="one">دعوة واحدة موثقة (+%2$d/يوم)</item>
+        <item quantity="two">دعوتان موثقتان (+%2$d/يوم)</item>
+        <item quantity="few">%1$d دعوات موثقة (+%2$d/يوم)</item>
+        <item quantity="many">%1$d دعوة موثقة (+%2$d/يوم)</item>
+        <item quantity="other">%1$d دعوة موثقة (+%2$d/يوم)</item>
+    </plurals>
+    <string name="referrals_invites_zero">لا توجد دعوات موثقة بعد. كل دعوة موثقة تضيف +%1$d/يوم ما دام حسابك سليماً.</string>
+    <string name="referrals_code_label">كود الدعوة الخاص بك</string>
+    <string name="referrals_cta_copy">نسخ كود الدعوة</string>
+    <string name="referrals_cta_share">مشاركة رابط الدعوة</string>
+    <string name="referrals_cta_demo_verify">محاكاة دعوة موثقة +1 (وضع تجريبي)</string>
+    <string name="referrals_safety_title">لماذا يحتاج المتراكم الكبير لأيام؟</string>
+    <string name="referrals_safety_body">تبدأ الحدود اليومية متواضعة، وتُعاد ضبطها عند منتصف الليل، ولا ترتفع إلا ما دام حسابك يبدو سليماً، ولا تتجاوز السقف الصارم %1$d/يوم أبداً لحماية حسابك.</string>
+    <string name="referrals_share_subject">نظّف إعادات النشر على TikTok بأمان مع RepostZap</string>
+    <string name="referrals_share_message">نظّف إعادات النشر على TikTok في تمريرة واحدة وبإيقاع آمن مع RepostZap. استخدم كود الدعوة: %1$s</string>
+    <string name="referrals_snackbar_copied">تم نسخ كود الدعوة: %1$s</string>
+    <string name="referrals_snackbar_demo_added">تمت إضافة دعوة تجريبية لمعاينة زيادة الحد اليومي.</string>
+    <string name="referrals_error_title">تعذّر تحميل بيانات الدعوات</string>
+    <string name="referrals_error_desc">لم نتمكن من قراءة حالة الدعوات والسقف اليومي حالياً.</string>
+    <string name="referrals_error_retry">إعادة المحاولة</string>
+</resources>

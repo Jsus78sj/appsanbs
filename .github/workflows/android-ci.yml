@@ -1,0 +1,66 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4 # VERIFY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4 # VERIFY
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4 # VERIFY
+        with:
+          gradle-version: '8.10.2' # VERIFY
+
+      - name: Generate Gradle wrapper if missing
+        if: ${{ hashFiles('gradlew') == '' }}
+        run: gradle wrapper --gradle-version 8.10.2
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      - name: Android Lint
+        run: ./gradlew lintDebug --console=plain
+
+      - name: Assemble Debug APK
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4 # VERIFY
+        with:
+          name: repostzap-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4 # VERIFY
+        with:
+          name: failure-reports
+          path: |
+            **/build/reports/lint-results-*.html
+            **/build/reports/tests/**

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_title">RepostZap</string>
+    <string name="dashboard_demo_badge_on">Demo Mode On</string>
+    <string name="dashboard_demo_badge_off">Live Mode</string>
+    <string name="dashboard_demo_toggle_a11y">Toggle Demo Mode</string>
+    <string name="dashboard_session_connected_title">Local session ready (%1$s)</string>
+    <string name="dashboard_session_connected_no_handle">Local session ready</string>
+    <string name="dashboard_session_connected_desc">Actions run on your device at a careful human pace.</string>
+    <string name="dashboard_session_disconnected_title">No TikTok session linked</string>
+    <string name="dashboard_session_disconnected_desc">Connect your session locally on-device, or test the full flow in Demo Mode first.</string>
+    <string name="dashboard_session_expired_title">Session expired</string>
+    <string name="dashboard_session_expired_desc">Sign in again inside the local WebView to continue scanning.</string>
+    <string name="dashboard_cta_start_scan">Scan Profile Reposts</string>
+    <string name="dashboard_cta_start_demo_scan">Scan in Demo Mode</string>
+    <string name="dashboard_cta_connect_session">Connect TikTok Session</string>
+    <string name="dashboard_cta_try_demo">Try Built-in Demo Before Linking</string>
+    <string name="dashboard_demo_banner_title">Built-in Demo Sandbox</string>
+    <string name="dashboard_demo_banner_desc">Preview scanning, keeping, paced removal, and CSV export without linking any account.</string>
+    <string name="dashboard_cooldown_captcha_reason">TikTok requested a Captcha check. Open your session to verify before resuming.</string>
+    <string name="dashboard_cooldown_limit_reason">Your account is in a brief safety cooldown. Quota restores automatically.</string>
+    <string name="dashboard_cooldown_action_verify">Open Session to Verify</string>
+    <string name="dashboard_error_title">Could not load quota status</string>
+    <string name="dashboard_error_desc">Your local quota settings could not be read right now.</string>
+    <string name="dashboard_error_retry">Retry</string>
+    <string name="dashboard_countdown_hm">%1$02dh %2$02dm</string>
+</resources>

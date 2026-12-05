@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_title">RepostZap</string>
+    <string name="dashboard_demo_badge_on">الوضع التجريبي مفعّل</string>
+    <string name="dashboard_demo_badge_off">الوضع الحقيقي</string>
+    <string name="dashboard_demo_toggle_a11y">تبديل الوضع التجريبي</string>
+    <string name="dashboard_session_connected_title">الجلسة المحلية جاهزة (%1$s)</string>
+    <string name="dashboard_session_connected_no_handle">الجلسة المحلية جاهزة</string>
+    <string name="dashboard_session_connected_desc">العمليات تتم داخل هاتفك فقط وبإيقاع بشري هادئ.</string>
+    <string name="dashboard_session_disconnected_title">لم يتم ربط جلسة TikTok بعد</string>
+    <string name="dashboard_session_disconnected_desc">اربط جلستك محلياً على هاتفك، أو جرّب كامل المسار في الوضع التجريبي أولاً.</string>
+    <string name="dashboard_session_expired_title">انتهت صلاحية الجلسة</string>
+    <string name="dashboard_session_expired_desc">سجّل الدخول مجدداً داخل المتصفح المعزول لمتابعة الفحص.</string>
+    <string name="dashboard_cta_start_scan">فحص إعادات النشر الآن</string>
+    <string name="dashboard_cta_start_demo_scan">بدء الفحص التجريبي</string>
+    <string name="dashboard_cta_connect_session">ربط جلسة TikTok</string>
+    <string name="dashboard_cta_try_demo">جرّب المسار التجريبي بدون ربط حساب</string>
+    <string name="dashboard_demo_banner_title">نسخة تجريبية مدمجة</string>
+    <string name="dashboard_demo_banner_desc">شاهد الفحص، والاختيار، والتنظيف المتأني، وتصدير CSV قبل ربط أي حساب.</string>
+    <string name="dashboard_cooldown_captcha_reason">ظهر تحقق Captcha من TikTok. افتح الجلسة للتحقق قبل الاستئناف.</string>
+    <string name="dashboard_cooldown_limit_reason">حسابك في فترة تهدئة وقائية قصيرة، وسيعود للعمل تلقائياً.</string>
+    <string name="dashboard_cooldown_action_verify">فتح الجلسة للتحقق</string>
+    <string name="dashboard_error_title">تعذّر تحميل حالة الحصة</string>
+    <string name="dashboard_error_desc">لم نتمكن من قراءة إعدادات الحصة المحلية حالياً.</string>
+    <string name="dashboard_error_retry">إعادة المحاولة</string>
+    <string name="dashboard_countdown_hm">%1$02d س %2$02d د</string>
+</resources>

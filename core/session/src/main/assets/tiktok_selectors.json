@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "profileUrl": "https://www.tiktok.com/profile",
+  "repostsTabSelectors": [
+    "[data-e2e='repost-tab']",
+    "p[data-e2e='repost-tab']",
+    "div[role='tab'][aria-label*='Repost']",
+    "div[role='tab'][aria-label*='إعادة']"
+  ],
+  "repostItemSelectors": [
+    "[data-e2e='user-repost-item']",
+    "[data-e2e='user-repost-item-list'] > div"
+  ],
+  "videoLinkSelector": "a[href*='/video/']",
+  "thumbnailSelector": "img",
+  "captionSelector": "[data-e2e='user-repost-item-desc'], img[alt]",
+  "unrepostButtonSelectors": [
+    "[data-e2e='repost-icon']",
+    "button[aria-label*='Remove repost']",
+    "button[aria-label*='Repost']",
+    "button[aria-label*='إزالة إعادة النشر']"
+  ],
+  "captchaUrlPatterns": [
+    "captcha",
+    "verify",
+    "challenge",
+    "ttwid-verify"
+  ],
+  "captchaDomSignatures": [
+    "captcha-verify-container",
+    "secsdk-captcha",
+    "verify-bar-close",
+    "drag the slider to fit the puzzle",
+    "تحقق من أنك لست روبوت"
+  ],
+  "rateLimitSignatures": [
+    "too many attempts",
+    "you're tapping too fast",
+    "try again later",
+    "rate limit",
+    "أنت تنقر بسرعة كبيرة",
+    "حاول مرة أخرى لاحقاً"
+  ],
+  "sessionExpiredUrlPatterns": [
+    "/login",
+    "/signup"
+  ],
+  "sessionExpiredDomSignatures": [
+    "log in to tiktok",
+    "data-e2e=\"top-login-button\"",
+    "تسجيل الدخول إلى tiktok"
+  ],
+  "maxScrollPasses": 12
+}

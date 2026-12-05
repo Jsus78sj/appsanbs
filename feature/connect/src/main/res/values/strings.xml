@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_title">Connect TikTok Session</string>
+    <string name="connect_back_a11y">Navigate back</string>
+    <string name="connect_privacy_pill">Local on-device session only — password never saved</string>
+    <string name="connect_status_waiting">Sign in normally inside TikTok. RepostZap detects readiness automatically.</string>
+    <string name="connect_status_ready">Session verified on your device. Ready to scan reposts.</string>
+    <string name="connect_cta_confirm">Session Ready — Scan Reposts</string>
+    <string name="connect_cta_waiting">Waiting for TikTok Sign-In…</string>
+    <string name="connect_error_title">Could not load TikTok sign-in</string>
+    <string name="connect_error_desc">Check your connection or retry loading the local login page.</string>
+    <string name="connect_error_retry">Reload Sign-In Page</string>
+    <string name="connect_offline_title">Internet needed to connect session</string>
+    <string name="connect_offline_desc">Reconnect to sign in to TikTok, or launch the built-in Demo Mode offline.</string>
+    <string name="connect_offline_demo_cta">Launch Demo Mode Offline</string>
+</resources>

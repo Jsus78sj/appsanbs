@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cleaner_title">Live Cleaner</string>
+    <string name="cleaner_back_a11y">Navigate back</string>
+    <string name="cleaner_channel_name">Repost Cleanup Progress</string>
+    <string name="cleaner_channel_desc">Shows live paced progress and safety pause alerts while removing reposts.</string>
+    <string name="cleaner_notif_title_running">Cleaning reposts gently…</string>
+    <string name="cleaner_notif_title_paused">Cleanup paused</string>
+    <string name="cleaner_notif_title_safety">Safety pause activated</string>
+    <string name="cleaner_notif_body_progress">%1$d of %2$d removed • Safe pace active</string>
+    <string name="cleaner_pill_running">Gentle human pace active (4–9s)</string>
+    <string name="cleaner_pill_demo">Demo Sandbox Pace</string>
+    <string name="cleaner_pill_paused">Paused</string>
+    <string name="cleaner_pill_completed">Cleanup complete</string>
+    <string name="cleaner_pill_safety">Safety pause activated</string>
+    <string name="cleaner_progress_ratio">%1$d / %2$d</string>
+    <string name="cleaner_next_delay">Next step in %1$ds • Remaining today: %2$d</string>
+    <string name="cleaner_remaining_today">Remaining daily limit: %1$d</string>
+    <string name="cleaner_current_working">Processing %1$s</string>
+    <string name="cleaner_last_removed">Removed %1$s cleanly</string>
+    <string name="cleaner_cta_pause">Pause Cleanup</string>
+    <string name="cleaner_cta_resume">Resume Cleanup</string>
+    <string name="cleaner_cta_stop">Stop Run</string>
+    <string name="cleaner_cta_view_history">View Cleanup History</string>
+    <string name="cleaner_cta_go_scanner">Go to Scanner</string>
+    <string name="cleaner_empty_title">No active cleanup run</string>
+    <string name="cleaner_empty_desc">Scan your profile reposts and confirm what to remove before starting a run.</string>
+    <string name="cleaner_safety_captcha_title">Captcha verification required</string>
+    <string name="cleaner_safety_captcha_desc">TikTok asked for a Captcha check. Cleanup stopped immediately to keep your account safe.</string>
+    <string name="cleaner_safety_limit_title">Daily safety limit reached</string>
+    <string name="cleaner_safety_limit_desc">You reached today\'s gentle cap. Your quota resets automatically at midnight.</string>
+    <string name="cleaner_safety_rate_title">Cooling down for account safety</string>
+    <string name="cleaner_safety_rate_desc">TikTok signaled a slow-down. We paused automatically to protect your profile.</string>
+    <string name="cleaner_safety_session_title">TikTok session expired</string>
+    <string name="cleaner_safety_session_desc">Open your local session and sign in again to continue cleaning.</string>
+    <string name="cleaner_safety_offline_title">Connection lost — run paused</string>
+    <string name="cleaner_safety_offline_desc">Reconnect to the internet to resume your cleanup safely.</string>
+    <string name="cleaner_cta_open_session">Open Session to Verify</string>
+    <string name="cleaner_cta_finish_today">Finish for Today</string>
+    <string name="cleaner_leave_dialog_title">Stop active cleanup?</string>
+    <string name="cleaner_leave_dialog_body">Items already removed are saved to your history. Remaining reposts will stay untouched.</string>
+    <string name="cleaner_leave_dialog_confirm">Stop &amp; Leave</string>
+    <string name="cleaner_leave_dialog_stay">Stay Here</string>
+    <string name="cleaner_notif_denied_note">Notifications are off; keep this screen open to monitor progress.</string>
+</resources>

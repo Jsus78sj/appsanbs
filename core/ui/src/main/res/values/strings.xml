@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_ui_loading_default">Loading calmly…</string>
+    <string name="core_ui_offline_title">You are offline</string>
+    <string name="core_ui_offline_subtitle">Demo Mode, cleanup history, and CSV export remain available.</string>
+    <string name="core_ui_cooldown_badge">Account Safety Pause</string>
+    <string name="core_ui_cooldown_title">Cooling down to protect your account</string>
+    <string name="core_ui_cooldown_remaining">Resumes in %1$s</string>
+    <string name="core_ui_quota_title">Safe Daily Quota</string>
+    <string name="core_ui_quota_ratio">%1$d/%2$d</string>
+    <string name="core_ui_quota_subtitle">%1$d of %2$d left today • Resets at midnight (%3$s)</string>
+    <string name="core_ui_quota_hard_cap">Strict ceiling: %1$d/day</string>
+    <string name="core_ui_quota_a11y">%1$d of %2$d daily removals remaining</string>
+    <string name="core_ui_health_healthy">Account Health: Healthy</string>
+    <string name="core_ui_health_cooling">Account Health: Cooling Down</string>
+    <string name="core_ui_health_captcha">Account Health: Captcha Paused</string>
+</resources>

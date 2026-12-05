@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepostZap — Offline Design Preview</title>
+  <style>
+    :root {
+      --primary: #0B6B5A; --on-primary: #FFFFFF; --primary-container: #CBEFE5; --on-primary-container: #042C24;
+      --secondary: #3D5A53; --on-secondary: #FFFFFF; --secondary-container: #D4E7E1; --on-secondary-container: #122823;
+      --tertiary: #9A5800; --on-tertiary: #FFFFFF; --tertiary-container: #FDE7C5; --on-tertiary-container: #361C00;
+      --surface: #F7F9F8; --surface-lowest: #FFFFFF; --surface-low: #F1F5F3; --surface-container: #EBF0EE;
+      --surface-high: #E3EAE7; --surface-highest: #DBE3DF; --on-surface: #111C19; --on-surface-variant: #43524D;
+      --outline: #6F7E79; --outline-variant: #C4D0CC; --error: #BA1A1A; --on-error: #FFFFFF;
+      --error-container: #FFDAD6; --on-error-container: #410002; --canvas-bg: #DCE3E0;
+      --radius-sm: 8px; --radius-md: 16px; --radius-lg: 28px; --radius-full: 999px;
+    }
+    [data-theme="dark"] {
+      --primary: #4FD8BC; --on-primary: #00382D; --primary-container: #005143; --on-primary-container: #CBEFE5;
+      --secondary: #A6C8BE; --on-secondary: #0F352C; --secondary-container: #264840; --on-secondary-container: #D4E7E1;
+      --tertiary: #F7BA63; --on-tertiary: #492800; --tertiary-container: #6A3C00; --on-tertiary-container: #FDE7C5;
+      --surface: #0D1412; --surface-lowest: #080E0C; --surface-low: #141D1A; --surface-container: #1A2522;
+      --surface-high: #222F2B; --surface-highest: #2B3A35; --on-surface: #E3ECE8; --on-surface-variant: #B1C2BC;
+      --outline: #849690; --outline-variant: #384742; --error: #FFB4AB; --on-error: #690005;
+      --error-container: #93000A; --on-error-container: #FFDAD6; --canvas-bg: #050807;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "IBM Plex Sans Arabic", "Cairo", "Noto Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif; background: var(--canvas-bg); color: var(--on-surface); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 12px; }
+    .toolbar { width: 100%; max-width: 760px; background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--radius-md); padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tb-btn { min-height: 36px; padding: 6px 12px; border-radius: var(--radius-full); border: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .tb-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .phone-frame { width: 390px; max-width: 100%; height: 844px; background: var(--surface); border-radius: 36px; border: 6px solid var(--outline-variant); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .status-bar { height: 32px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .app-bar { min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+    .app-bar-title { font-size: 20px; font-weight: 700; }
+    .screen-body { flex: 1; overflow-y: auto; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface-container); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .card-low { background: var(--surface-low); }
+    .card-demo { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+    .card-error { background: var(--error-container); color: var(--on-error-container); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .row-start { display: flex; align-items: center; gap: 12px; }
+    .col { display: flex; flex-direction: column; gap: 4px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; width: fit-content; }
+    .pill-healthy { background: var(--primary-container); color: var(--on-primary-container); }
+    .pill-warn { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+    .btn-primary { min-height: 48px; width: 100%; border: none; border-radius: var(--radius-full); background: var(--primary); color: var(--on-primary); font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; padding: 0 20px; }
+    .btn-tonal { min-height: 48px; width: 100%; border: none; border-radius: var(--radius-full); background: var(--secondary-container); color: var(--on-secondary-container); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 0 16px; }
+    .btn-outline { min-height: 48px; border: 1px solid var(--outline); border-radius: var(--radius-full); background: transparent; color: var(--on-surface); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 0 16px; }
+    .icon-btn { min-width: 48px; min-height: 48px; border-radius: var(--radius-full); border: none; background: var(--surface-container); color: var(--on-surface); font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--on-surface-variant); font-size: 13px; line-height: 1.5; }
+    .body { font-size: 15px; line-height: 1.55; }
+    .h2 { font-size: 17px; font-weight: 700; }
+    .big-num { font-size: 32px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .ring-wrap { display: flex; align-items: center; gap: 16px; }
+    .ring { width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0; background: conic-gradient(var(--primary) 0% 60%, var(--surface-highest) 60% 100%); display: flex; align-items: center; justify-content: center; }
+    .ring-inner { width: 68px; height: 68px; border-radius: 50%; background: var(--surface-container); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .progress-track { height: 8px; width: 100%; border-radius: var(--radius-full); background: var(--surface-highest); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: var(--radius-full); }
+    .repost-item { min-height: 68px; background: var(--surface-container); border-radius: var(--radius-md); padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1.5px solid transparent; }
+    .repost-item.selected-remove { border-color: var(--primary); }
+    .thumb { width: 48px; height: 60px; border-radius: var(--radius-sm); background: var(--surface-highest); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--on-surface-variant); }
+    .check-badge { min-width: 72px; min-height: 32px; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .badge-remove { background: var(--primary-container); color: var(--on-primary-container); }
+    .badge-keep { background: var(--surface-highest); color: var(--on-surface-variant); }
+    .webview-mock { flex: 1; min-height: 360px; background: var(--surface-lowest); border: 1px solid var(--outline-variant); border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; }
+    .bottom-nav { height: 76px; background: var(--surface-container); border-top: 1px solid var(--outline-variant); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 4px; flex-shrink: 0; }
+    .nav-item { border: none; background: transparent; color: var(--on-surface-variant); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .nav-pill { padding: 4px 16px; border-radius: var(--radius-full); font-size: 16px; }
+    .nav-item.active { color: var(--on-surface); }
+    .nav-item.active .nav-pill { background: var(--primary-container); color: var(--on-primary-container); }
+    .skeleton { background: var(--surface-highest); border-radius: var(--radius-sm); height: 16px; width: 100%; }
+    .state-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 24px 8px; }
+    .sticky-footer { padding: 12px 16px 16px; background: var(--surface-low); border-top: 1px solid var(--outline-variant); flex-shrink: 0; }
+    .code-box { background: var(--surface-lowest); border: 1px dashed var(--outline); border-radius: var(--radius-sm); padding: 12px; font-family: monospace; font-size: 16px; font-weight: 700; letter-spacing: 1px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-group" id="screenTabs"></div>
+    <div class="toolbar-group">
+      <button class="tb-btn" id="themeToggle">Dark</button>
+      <button class="tb-btn" id="dirToggle">EN / LTR</button>
+      <button class="tb-btn active" data-state="content">Content</button>
+      <button class="tb-btn" data-state="loading">Loading</button>
+      <button class="tb-btn" data-state="empty">Empty</button>
+      <button class="tb-btn" data-state="error">Error</button>
+    </div>
+  </div>
+  <div class="phone-frame" id="phoneFrame"></div>
+  <script>
+    const state = {
+      screen: "home", theme: "light", lang: "ar", uiState: "content", paused: false,
+      items: [
+        { id: 1, author: "@design.daily", ar: "مقطع قصير عن تنسيق الألوان في التصميم", en: "Quick breakdown of color contrast in UI", remove: true },
+        { id: 2, author: "@civil.notes", ar: "شرح سريع لتسليح البلاطات الخرسانية", en: "Quick slab reinforcement detailing tip", remove: false },
+        { id: 3, author: "@tech.clips", ar: "أدوات هاتف خفيفة بدون لابتوب", en: "Lightweight mobile dev tools walkthrough", remove: true },
+        { id: 4, author: "@daily.vibes", ar: "مقطع عشوائي أعدت نشره قبل شهر", en: "Random clip reposted a month ago", remove: true }
+      ]
+    };
+    const t = {
+      ar: {
+        screens: { home: "الرئيسية", connect: "الربط", scanner: "الفحص", cleaner: "التنظيف", history: "السجل", referrals: "الدعوات" },
+        appTitle: "RepostZap", healthy: "صحة الحساب: سليمة", demoPill: "وضع تجريبي مدمج",
+        quotaTitle: "الحد اليومي الآمن", quotaSub: "يتبقى 30 من 50 اليوم • يتصفّر منتصف الليل (06:15 س)", quotaCap: "السقف الصارم: 150/يوم",
+        sessionConnected: "الجلسة المحلية جاهزة (@abdullah)", sessionNote: "العمليات تتم من هاتفك فقط وبإيقاع بشري هادئ.",
+        startScan: "فحص إعادات النشر الآن", tryDemo: "جرّب المسار التجريبي بدون ربط حساب",
+        connectTitle: "ربط جلسة TikTok", privacyPill: "جلسة محلية فقط — لا نحفظ كلمة مرورك",
+        wvTitle: "تسجيل دخول TikTok العادي", wvSub: "سجّل الدخول بشكل طبيعي داخل المتصفح المعزول لفتح تبويب إعادات النشر.", confirmConnect: "الجلسة جاهزة — ابدأ الفحص",
+        scanTitle: "مراجعة الريبوستات", foundCount: "تم العثور على 4 مقاطع", willRemove: "سيُزال", willKeep: "سيُحتفظ به",
+        removeBadge: "حذف", keepBadge: "احتفاظ", noTouchNote: "لن يُحذف أي مقطع حتى تضغط تأكيد.", confirmClean: "تأكيد وحذف المحدد",
+        cleanTitle: "التنظيف المباشر", pacingPill: "إيقاع بشري هادئ (تأخير 4–9 ثوانٍ)", pausedPill: "متوقف مؤقتاً",
+        nextTick: "الخطوة التالية خلال 6 ثوانٍ • المتبقي اليوم: 27", pauseBtn: "إيقاف مؤقت", resumeBtn: "استئناف التنظيف", stopBtn: "إنهاء الجلسة والعودة",
+        histTitle: "سجل التنظيف", totalCleaned: "142 ريبوست أُزيلت بأمان", exportCsv: "تصدير السجل كملف CSV", clearHist: "حذف السجل",
+        run1: "اليوم • جلسة حقيقية — أُزيل 28 مقطعاً (مكتمل)", run2: "أمس • جلسة حقيقية — أُزيل 50 مقطعاً (وصل الحد اليومي)", run3: "قبل 3 أيام • وضع تجريبي — أُزيل 12 مقطعاً",
+        refTitle: "مكافآت الدعوة والسقف", refFormula: "الأساسي 30 + سلامة الحساب 10 + دعوات موثقة 10 = 50/يوم",
+        refExplain: "كل دعوة موثقة تضيف +10 للحد اليومي ما دام حسابك سليماً، ولا يتجاوز التطبيق السقف الصارم 150/يوم أبداً.",
+        shareInvite: "مشاركة رابط الدعوة", copyCode: "نسخ الكود", loadingMsg: "جارٍ التحميل بهدوء...",
+        emptyTitle: "لا توجد عناصر هنا بعد", emptySub: "جرّب الوضع التجريبي المدمج لمعاينة كامل المسار قبل ربط حسابك.", emptyCta: "تشغيل النسخة التجريبية",
+        errorTitle: "توقّف وقائي لحماية حسابك", errorSub: "ظهر تحقق Captcha من TikTok، فأوقفنا الطابور فوراً للحفاظ على سلامة حسابك.", retryCta: "فتح الجلسة للتحقق وإعادة المحاولة",
+        nav: ["الرئيسية", "الفحص", "السجل", "الدعوات"]
+      },
+      en: {
+        screens: { home: "Home", connect: "Connect", scanner: "Scanner", cleaner: "Cleaner", history: "History", referrals: "Referrals" },
+        appTitle: "RepostZap", healthy: "Account Health: Healthy", demoPill: "Built-in Demo Mode",
+        quotaTitle: "Safe Daily Quota", quotaSub: "30 of 50 left today • Resets at midnight (06h 15m)", quotaCap: "Strict ceiling: 150/day",
+        sessionConnected: "Local session ready (@abdullah)", sessionNote: "Actions run on your device at a careful human pace.",
+        startScan: "Scan Profile Reposts", tryDemo: "Try Built-in Demo Before Linking",
+        connectTitle: "Connect TikTok Session", privacyPill: "Local session only — password never stored",
+        wvTitle: "Standard TikTok Sign-In", wvSub: "Sign in normally inside the isolated on-device WebView to load your Reposts tab.", confirmConnect: "Session Ready — Start Scan",
+        scanTitle: "Review Reposts", foundCount: "4 reposts found", willRemove: "To remove", willKeep: "Keeping",
+        removeBadge: "Remove", keepBadge: "Keep", noTouchNote: "Nothing is removed until you confirm.", confirmClean: "Confirm & Remove Selected",
+        cleanTitle: "Live Cleaner", pacingPill: "Gentle human pace (4–9s delay)", pausedPill: "Paused",
+        nextTick: "Next item in 6s • Remaining today: 27", pauseBtn: "Pause Cleanup", resumeBtn: "Resume Cleanup", stopBtn: "Stop Run",
+        histTitle: "Cleanup History", totalCleaned: "142 reposts cleaned safely", exportCsv: "Export History as CSV", clearHist: "Delete History",
+        run1: "Today • Live session — 28 removed (Completed)", run2: "Yesterday • Live session — 50 removed (Daily cap reached)", run3: "3 days ago • Demo mode — 12 removed",
+        refTitle: "Referrals & Daily Cap", refFormula: "Base 30 + Health 10 + Verified Invites 10 = 50/day",
+        refExplain: "Each verified invite adds +10 to your daily limit while your account stays healthy, never exceeding the 150/day hard ceiling.",
+        shareInvite: "Share Invite Link", copyCode: "Copy Code", loadingMsg: "Loading calmly...",
+        emptyTitle: "Nothing here yet", emptySub: "Launch the built-in Demo Mode to preview the full flow before linking your account.", emptyCta: "Launch Demo Mode",
+        errorTitle: "Safety Pause Activated", errorSub: "TikTok requested a Captcha check. Cleanup paused immediately to keep your account safe.", retryCta: "Open Session & Retry",
+        nav: ["Home", "Scanner", "History", "Referrals"]
+      }
+    };
+    const screenOrder = ["home", "connect", "scanner", "cleaner", "history", "referrals"];
+    function renderToolbar() {
+      const L = t[state.lang];
+      document.getElementById("screenTabs").innerHTML = screenOrder.map(s => `<button class="tb-btn ${state.screen === s ? "active" : ""}" onclick="setScreen('${s}')">${L.screens[s]}</button>`).join("");
+      document.getElementById("themeToggle").textContent = state.theme === "light" ? "Dark" : "Light";
+      document.getElementById("dirToggle").textContent = state.lang === "ar" ? "EN / LTR" : "AR / RTL";
+      document.querySelectorAll("[data-state]").forEach(b => b.classList.toggle("active", b.dataset.state === state.uiState));
+    }
+    function renderStateOverride(L) {
+      if (state.uiState === "loading") return `<div class="card"><div class="skeleton" style="width:45%;height:20px"></div><div class="skeleton" style="height:64px"></div></div><p class="muted" style="text-align:center">${L.loadingMsg}</p>`;
+      if (state.uiState === "empty") return `<div class="state-center"><div style="font-size:40px">✦</div><div class="h2">${L.emptyTitle}</div><p class="muted">${L.emptySub}</p><button class="btn-primary" onclick="setState('content'); setScreen('scanner')">${L.emptyCta}</button></div>`;
+      if (state.uiState === "error") return `<div class="state-center"><div class="card card-error" style="width:100%;text-align:start"><div class="h2">${L.errorTitle}</div><p class="body">${L.errorSub}</p></div><button class="btn-primary" onclick="setState('content')">${L.retryCta}</button></div>`;
+      return null;
+    }
+    function renderPhone() {
+      const L = t[state.lang]; const isSub = state.screen === "connect" || state.screen === "cleaner"; const backArrow = state.lang === "ar" ? "→" : "←";
+      const titleMap = { home: L.appTitle, connect: L.connectTitle, scanner: L.scanTitle, cleaner: L.cleanTitle, history: L.histTitle, referrals: L.refTitle };
+      const override = renderStateOverride(L); let bodyHtml = "", footerHtml = "";
+      if (override) bodyHtml = override;
+      else if (state.screen === "home") bodyHtml = `<div class="row"><span class="pill pill-healthy">● ${L.healthy}</span><span class="pill pill-warn">${L.demoPill}</span></div><div class="card"><div class="ring-wrap"><div class="ring"><div class="ring-inner">30/50</div></div><div class="col"><div class="h2">${L.quotaTitle}</div><p class="muted tnum">${L.quotaSub}</p><span class="muted tnum" style="font-weight:700">${L.quotaCap}</span></div></div></div><div class="card card-low"><div class="h2">${L.sessionConnected}</div><p class="muted">${L.sessionNote}</p></div><button class="btn-primary" onclick="setScreen('scanner')">${L.startScan}</button><button class="btn-tonal" onclick="setScreen('connect')">${L.tryDemo}</button>`;
+      else if (state.screen === "connect") { bodyHtml = `<span class="pill pill-healthy">🔒 ${L.privacyPill}</span><div class="webview-mock"><div style="font-size:28px;font-weight:800">TikTok WebView</div><div class="h2">${L.wvTitle}</div><p class="muted">${L.wvSub}</p></div>`; footerHtml = `<div class="sticky-footer"><button class="btn-primary" onclick="setScreen('scanner')">${L.confirmConnect}</button></div>`; }
+      else if (state.screen === "scanner") { const rc = state.items.filter(i => i.remove).length; bodyHtml = `<div class="card card-low"><div class="row"><span class="h2 tnum">${L.foundCount}</span><span class="pill pill-healthy tnum">${L.willRemove}: ${rc} • ${L.willKeep}: ${state.items.length - rc}</span></div><p class="muted">${L.noTouchNote}</p></div>${state.items.map(i => `<div class="repost-item ${i.remove ? "selected-remove" : ""}" onclick="toggleItem(${i.id})"><div class="thumb">9:16</div><div class="col" style="flex:1"><div style="font-weight:700;font-size:14px">${i.author}</div><div class="muted">${state.lang === "ar" ? i.ar : i.en}</div></div><div class="check-badge ${i.remove ? "badge-remove" : "badge-keep"}">${i.remove ? L.removeBadge : L.keepBadge}</div></div>`).join("")}`; footerHtml = `<div class="sticky-footer"><button class="btn-primary tnum" onclick="setScreen('cleaner')">${L.confirmClean} (${rc})</button></div>`; }
+      else if (state.screen === "cleaner") bodyHtml = `<span class="pill ${state.paused ? "pill-warn" : "pill-healthy"}">${state.paused ? L.pausedPill : L.pacingPill}</span><div class="card" style="align-items:center;text-align:center;padding:24px 16px"><div class="big-num">12 / 30</div><div class="progress-track"><div class="progress-fill" style="width:40%"></div></div><p class="muted tnum">${L.nextTick}</p></div><button class="btn-primary" onclick="togglePause()">${state.paused ? L.resumeBtn : L.pauseBtn}</button><button class="btn-outline" onclick="setScreen('history')">${L.stopBtn}</button>`;
+      else if (state.screen === "history") bodyHtml = `<div class="card"><div class="big-num">142</div><div class="muted">${L.totalCleaned}</div><div class="row"><button class="btn-primary" style="flex:1">${L.exportCsv}</button><button class="btn-outline">${L.clearHist}</button></div></div><div class="card card-low"><div class="body">${L.run1}</div></div><div class="card card-low"><div class="body">${L.run2}</div></div><div class="card card-demo"><div class="body">${L.run3}</div></div>`;
+      else if (state.screen === "referrals") bodyHtml = `<div class="card"><div class="big-num">50 / 150</div><div class="progress-track"><div class="progress-fill" style="width:33%"></div></div><p class="body tnum" style="font-weight:600">${L.refFormula}</p><p class="muted">${L.refExplain}</p></div><div class="card card-low"><div class="code-box">ZAP-7429</div><button class="btn-tonal">${L.copyCode}</button></div><button class="btn-primary">${L.shareInvite}</button>`;
+      const navKeys = ["home", "scanner", "history", "referrals"], navIcons = ["⌂", "◎", "≡", "✦"];
+      const navHtml = isSub ? "" : `<nav class="bottom-nav">${navKeys.map((k, idx) => `<button class="nav-item ${state.screen === k ? "active" : ""}" onclick="setScreen('${k}')"><span class="nav-pill">${navIcons[idx]}</span><span>${L.nav[idx]}</span></button>`).join("")}</nav>`;
+      document.getElementById("phoneFrame").innerHTML = `<div class="status-bar"><span>04:40</span><span>5G • 84%</span></div><header class="app-bar"><div class="row-start">${isSub ? `<button class="icon-btn" onclick="setScreen('home')" aria-label="Back">${backArrow}</button>` : ""}<div class="app-bar-title">${titleMap[state.screen]}</div></div><span class="muted tnum" style="font-weight:700">v0.1</span></header><main class="screen-body">${bodyHtml}</main>${footerHtml}${navHtml}`;
+    }
+    function setScreen(s) { state.screen = s; render(); }
+    function setState(st) { state.uiState = st; render(); }
+    function toggleItem(id) { state.items = state.items.map(i => i.id === id ? { ...i, remove: !i.remove } : i); renderPhone(); }
+    function togglePause() { state.paused = !state.paused; renderPhone(); }
+    document.getElementById("themeToggle").onclick = () => { state.theme = state.theme === "light" ? "dark" : "light"; document.documentElement.setAttribute("data-theme", state.theme); render(); };
+    document.getElementById("dirToggle").onclick = () => { state.lang = state.lang === "ar" ? "en" : "ar"; document.documentElement.lang = state.lang; document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr"; render(); };
+    document.querySelectorAll("[data-state]").forEach(btn => { btn.onclick = () => setState(btn.dataset.state); });
+    function render() { renderToolbar(); renderPhone(); }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="referrals_title">Referrals &amp; Daily Cap</string>
+    <string name="referrals_limit_ratio">%1$d / %2$d</string>
+    <string name="referrals_limit_caption">Active daily limit vs. strict hard ceiling</string>
+    <string name="referrals_formula">Base %1$d + Account Health %2$d + Verified Invites %3$d = %4$d/day</string>
+    <string name="referrals_cap_reached_pill">Strict 150/day ceiling reached</string>
+    <string name="referrals_health_hold_note">Growth bonuses pause temporarily until your account health returns to Healthy.</string>
+    <string name="referrals_invites_title">Verified Invites</string>
+    <plurals name="referrals_invites_count">
+        <item quantity="one">%1$d verified invite (+%2$d/day)</item>
+        <item quantity="other">%1$d verified invites (+%2$d/day)</item>
+    </plurals>
+    <string name="referrals_invites_zero">No verified invites yet. Each verified invite adds +%1$d/day while your account stays healthy.</string>
+    <string name="referrals_code_label">Your Personal Invite Code</string>
+    <string name="referrals_cta_copy">Copy Invite Code</string>
+    <string name="referrals_cta_share">Share Invite Link</string>
+    <string name="referrals_cta_demo_verify">Simulate +1 Verified Invite (Demo)</string>
+    <string name="referrals_safety_title">Why multi-day backlogs are intentional</string>
+    <string name="referrals_safety_body">Daily limits start modest, reset automatically at midnight, grow only while your account looks healthy, and never exceed the strict %1$d/day ceiling. Cleaning a large backlog across several days protects your TikTok account.</string>
+    <string name="referrals_share_subject">Clean your TikTok reposts safely with RepostZap</string>
+    <string name="referrals_share_message">Clean your TikTok reposts in one gentle pass with RepostZap. Use my invite code: %1$s</string>
+    <string name="referrals_snackbar_copied">Invite code copied: %1$s</string>
+    <string name="referrals_snackbar_demo_added">Demo verified invite added to your local quota preview.</string>
+    <string name="referrals_error_title">Could not load referral status</string>
+    <string name="referrals_error_desc">Your local referral and quota data could not be loaded right now.</string>
+    <string name="referrals_error_retry">Retry</string>
+</resources>

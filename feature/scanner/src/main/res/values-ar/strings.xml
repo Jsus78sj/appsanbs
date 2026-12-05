@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scanner_title">فحص ومراجعة الريبوستات</string>
+    <string name="scanner_demo_pill">وضع تجريبي</string>
+    <string name="scanner_rescan_a11y">إعادة فحص الريبوستات</string>
+    <string name="scanner_scanning_progress">جارٍ فحص إعادات النشر… تم العثور على %1$d حتى الآن</string>
+    <string name="scanner_search_placeholder">ابحث باسم الحساب @ أو الوصف</string>
+    <string name="scanner_search_clear_a11y">مسح البحث</string>
+    <plurals name="scanner_found_count">
+        <item quantity="zero">لم يُعثر على إعادات نشر</item>
+        <item quantity="one">تم العثور على إعادة نشر واحدة</item>
+        <item quantity="two">تم العثور على إعادتي نشر</item>
+        <item quantity="few">تم العثور على %1$d إعادات نشر</item>
+        <item quantity="many">تم العثور على %1$d إعادة نشر</item>
+        <item quantity="other">تم العثور على %1$d إعادة نشر</item>
+    </plurals>
+    <string name="scanner_counts_summary">سيُزال: %1$d • سيُحتفظ به: %2$d</string>
+    <string name="scanner_no_touch_note">لن يُحذف أي مقطع حتى تؤكد بنفسك.</string>
+    <string name="scanner_select_all_remove">تحديد الكل للحذف</string>
+    <string name="scanner_keep_all">الاحتفاظ بالكل</string>
+    <string name="scanner_badge_remove">حذف</string>
+    <string name="scanner_badge_keep">احتفاظ</string>
+    <string name="scanner_thumb_ratio">9:16</string>
+    <string name="scanner_cta_review_confirm">مراجعة وتأكيد الحذف (%1$d)</string>
+    <string name="scanner_cta_nothing_selected">اختر مقطعاً واحداً على الأقل للحذف</string>
+    <string name="scanner_empty_title">ملفك الشخصي نظيف</string>
+    <string name="scanner_empty_desc">لا توجد إعادات نشر مفحوصة حالياً. ابدأ الفحص الآن أو جرّب الوضع التجريبي.</string>
+    <string name="scanner_empty_cta">بدء فحص الريبوستات</string>
+    <string name="scanner_search_empty_title">لا توجد نتائج مطابقة</string>
+    <string name="scanner_search_empty_desc">لا توجد مقاطع تطابق عبارة البحث الحالية.</string>
+    <string name="scanner_search_empty_cta">مسح الفلتر</string>
+    <string name="scanner_error_webview_title">جلسة المتصفح غير جاهزة</string>
+    <string name="scanner_error_webview_desc">أعد ربط جلستك المحلية على TikTok قبل بدء الفحص الحقيقي.</string>
+    <string name="scanner_error_selector_title">تعذّر قراءة تبويب الريبوستات</string>
+    <string name="scanner_error_selector_desc">قد يكون تصميم صفحة TikTok تغيّر مؤقتاً. أعد المحاولة أو افتح الجلسة.</string>
+    <string name="scanner_error_safety_title">توقّف الفحص لحماية حسابك</string>
+    <string name="scanner_error_safety_desc">طلب TikTok تحققاً أو إعادة تسجيل دخول. افتح الجلسة للتحقق أولاً.</string>
+    <string name="scanner_error_retry">إعادة الفحص</string>
+    <string name="scanner_error_reconnect">فتح الجلسة</string>
+    <string name="scanner_confirm_title">تأكيد حذف إعادات النشر</string>
+    <string name="scanner_confirm_body">سيزيل RepostZap عدد %1$d إعادة نشر محددة ويحتفظ بـ %2$d بأمان، بإيقاع بشري هادئ من جلستك المحلية.</string>
+    <string name="scanner_confirm_quota_note">المتبقي من حدك اليومي: %1$d من %2$d. أي متراكم يُستكمل بأمان غداً.</string>
+    <string name="scanner_confirm_demo_note">الوضع التجريبي مفعّل: لن يُمس حسابك الحقيقي أو حدك اليومي.</string>
+    <string name="scanner_confirm_primary">تأكيد وبدء التنظيف (%1$d)</string>
+    <string name="scanner_confirm_cancel">إلغاء ومتابعة المراجعة</string>
+</resources>
