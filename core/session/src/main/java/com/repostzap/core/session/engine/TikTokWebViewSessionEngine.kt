@@ -95,7 +95,19 @@ class TikTokWebViewSessionEngine @Inject constructor(
             return@flow
         }
 
-        val tabResult = webViewBridge.evaluateJsonString(buildClickRepostsTabScript(config))
+        // The profile is a single-page app: the tab bar can render a moment after the page-finished
+        // callback, so a missing tab is retried a few times before it counts as a selector failure.
+        val tabScript = buildClickRepostsTabScript(config)
+        var tabResult = webViewBridge.evaluateJsonString(tabScript)
+        var tabAttempt = 1
+        while (tabResult.getOrNull().orEmpty().trim() == STATUS_NOT_FOUND &&
+            tabAttempt < TAB_FIND_ATTEMPTS &&
+            !renderGoneSince(goneAtStart)
+        ) {
+            sleeper.sleep(TAB_RETRY_MS)
+            tabResult = webViewBridge.evaluateJsonString(tabScript)
+            tabAttempt += 1
+        }
         sleeper.sleep(TAB_SETTLE_MS)
         if (renderGoneSince(goneAtStart)) {
             emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
@@ -390,12 +402,59 @@ class TikTokWebViewSessionEngine @Inject constructor(
             ListSerializer(String.serializer()),
             config.repostsTabSelectors,
         )
+        // Three strategies, most to least precise, so a TikTok markup change does not kill scanning:
+        // 1) the configured CSS selectors, 2) any tab-like element whose aria-label / title /
+        // data-e2e / id says "repost", 3) the position inside the profile's icon-only tab bar
+        // (videos, [private], reposts, favorites, liked: reposts is 3rd with the owner's private
+        // tab, 2nd without it). The result is CLICKED[:how] or exactly NOT_FOUND.
         return """
             (function() {
               const selectors = $selectorsJson;
+              function activate(el, how) {
+                const target = el.closest("[role='tab'],button,a") || el;
+                target.click();
+                return "CLICKED:" + how;
+              }
               for (const s of selectors) {
-                const el = document.querySelector(s);
-                if (el) { el.click(); return "CLICKED"; }
+                let el = null;
+                try { el = document.querySelector(s); } catch (e) { el = null; }
+                if (el) return activate(el, "selector");
+              }
+
+              const labelPattern = /repost|إعادة\s*النشر|إعادة\s*نشر/i;
+              const attrNames = ["aria-label", "title", "data-e2e", "data-testid", "id"];
+              const labelled = Array.from(document.querySelectorAll(
+                "[role='tab'],[aria-label],[title],[data-e2e],[data-testid]"
+              )).find(function(el) {
+                if (el.querySelector("a[href*='/video/']")) return false;
+                if (el.tagName === "A" && el.href && el.href.indexOf("/video/") >= 0) return false;
+                if ((el.innerText || "").trim().length > 40) return false;
+                return attrNames.some(function(a) { return labelPattern.test(el.getAttribute(a) || ""); });
+              });
+              if (labelled) return activate(labelled, "label");
+
+              function isIconOnly(el) {
+                return !!el.querySelector("svg") && (el.innerText || "").trim().length < 3;
+              }
+              function isVisible(el) {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+              }
+              let tabs = Array.from(document.querySelectorAll("[role='tab']")).filter(isVisible);
+              if (tabs.length < 3) {
+                tabs = [];
+                const containers = Array.from(document.querySelectorAll("div,ul,nav,section"));
+                for (const c of containers) {
+                  const kids = Array.from(c.children);
+                  if (kids.length >= 4 && kids.length <= 6 && kids.every(isIconOnly) && kids.every(isVisible)) {
+                    tabs = kids;
+                    break;
+                  }
+                }
+              }
+              if (tabs.length >= 3) {
+                const index = tabs.length >= 5 ? 2 : 1;
+                return activate(tabs[index], "position");
               }
               return "NOT_FOUND";
             })();
@@ -418,9 +477,18 @@ class TikTokWebViewSessionEngine @Inject constructor(
                 const found = Array.from(document.querySelectorAll(s));
                 if (found.length > 0) { nodes = found; break; }
               }
+              if (nodes.length === 0) {
+                // Markup changed: fall back to every video link on the (already opened) tab.
+                const seenHrefs = new Set();
+                nodes = Array.from(document.querySelectorAll($linkSel)).filter(function(a) {
+                  if (!a.href || seenHrefs.has(a.href)) return false;
+                  seenHrefs.add(a.href);
+                  return true;
+                });
+              }
               const items = [];
               for (const node of nodes) {
-                const link = node.querySelector($linkSel);
+                const link = node.matches($linkSel) ? node : node.querySelector($linkSel);
                 if (!link || !link.href) continue;
                 const match = link.href.match(/\/@([^/]+)\/video\/(\d+)/);
                 const id = match ? match[2] : link.href;
@@ -613,6 +681,8 @@ class TikTokWebViewSessionEngine @Inject constructor(
         const val MAX_STAGNANT_PASSES = 2
         const val INITIAL_PAGE_SETTLE_MS = 1_500L
         const val TAB_SETTLE_MS = 1_200L
+        const val TAB_FIND_ATTEMPTS = 4
+        const val TAB_RETRY_MS = 1_500L
         const val SCROLL_SETTLE_MS = 1_000L
         const val VIDEO_SETTLE_MS = 1_200L
         const val POST_CLICK_SETTLE_MS = 800L
