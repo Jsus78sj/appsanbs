@@ -4,6 +4,11 @@
   "repostsTabSelectors": [
     "[data-e2e='repost-tab']",
     "p[data-e2e='repost-tab']",
+    "[data-e2e*='repost-tab']",
+    "[role='tab'][data-e2e*='repost']",
+    "[role='tab'][aria-label*='repost' i]",
+    "[role='tab'][aria-label*='Repost']",
+    "[role='tab'][aria-label*='إعادة']",
     "div[role='tab'][aria-label*='Repost']",
     "div[role='tab'][aria-label*='إعادة']"
   ],
