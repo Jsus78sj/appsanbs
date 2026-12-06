@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -19,6 +20,7 @@ fun HistoryRoute(
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -34,9 +36,9 @@ fun HistoryRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is HistoryEvent.LaunchCsvCreateDocument -> createDocumentLauncher.launch(event.suggestedFileName)
-                is HistoryEvent.ShowExportSuccess -> snackbarHostState.showSnackbar(context.getString(R.string.history_snackbar_export_success, event.exportedEntriesCount))
-                HistoryEvent.ShowExportError -> snackbarHostState.showSnackbar(context.getString(R.string.history_snackbar_export_failed))
-                HistoryEvent.ShowHistoryCleared -> snackbarHostState.showSnackbar(context.getString(R.string.history_snackbar_cleared))
+                is HistoryEvent.ShowExportSuccess -> snackbarHostState.showSnackbar(resources.getString(R.string.history_snackbar_export_success, event.exportedEntriesCount))
+                HistoryEvent.ShowExportError -> snackbarHostState.showSnackbar(resources.getString(R.string.history_snackbar_export_failed))
+                HistoryEvent.ShowHistoryCleared -> snackbarHostState.showSnackbar(resources.getString(R.string.history_snackbar_cleared))
                 HistoryEvent.NavigateToDemoScanner -> onNavigateToDemoScanner()
             }
         }
