@@ -9,11 +9,22 @@ enum class CleanupStopReason {
     RATE_LIMITED,
     NETWORK_LOST,
     SESSION_EXPIRED,
+    WEBVIEW_CRASHED,
+
+    /**
+     * The run stopped itself because TikTok's page stopped matching what the app expects
+     * (several consecutive videos whose repost state could not be read). Nothing more is
+     * attempted so the account is not driven through a pointless full pass of failures.
+     */
+    SELECTOR_MISMATCH,
 }
 
 enum class CleanupEntryStatus {
     REMOVED,
     FAILED,
+
+    /** The video was opened, but TikTok showed it is not currently reposted: nothing to remove. */
+    SKIPPED_NOT_REPOSTED,
     SKIPPED_KEPT,
 }
 

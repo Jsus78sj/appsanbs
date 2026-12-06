@@ -11,6 +11,7 @@ import com.repostzap.core.model.QuotaSnapshot
 import com.repostzap.core.model.SessionConnectionState
 import com.repostzap.core.session.NetworkMonitor
 import com.repostzap.core.session.SessionStateRepository
+import com.repostzap.core.session.host.UnsupportedSocialLoginProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -100,6 +101,49 @@ class ConnectViewModelTest {
                 assertThat(awaitItem()).isEqualTo(ConnectEvent.NavigateToScanner(demoMode = true))
                 cancelAndIgnoreRemainingEvents()
             }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun unsupportedSocialLogin_showsNoticeAndAllowsSwitchingToPhoneOrEmailLogin() = runTest {
+        val viewModel = ConnectViewModel(sessionRepository, quotaRepository, networkMonitor, SavedStateHandle())
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.onAction(ConnectAction.UnsupportedSocialLoginBlocked(UnsupportedSocialLoginProvider.GOOGLE))
+            val warned = awaitItem()
+            assertThat(warned.blockedSocialProvider).isEqualTo(UnsupportedSocialLoginProvider.GOOGLE)
+            assertThat(warned.showSocialLoginNotice).isTrue()
+
+            viewModel.onAction(ConnectAction.UsePhoneOrEmailLogin)
+            val switched = awaitItem()
+            assertThat(switched.blockedSocialProvider).isNull()
+            assertThat(switched.showSocialLoginNotice).isFalse()
+            assertThat(switched.currentUrl).isEqualTo(ConnectUiState.TIKTOK_PHONE_EMAIL_LOGIN_URL)
+            assertThat(switched.reloadNonce).isEqualTo(1)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun unsupportedSocialLoginNotice_clearsOnDismissOrWhenSessionCookieDetected() = runTest {
+        val viewModel = ConnectViewModel(sessionRepository, quotaRepository, networkMonitor, SavedStateHandle())
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.onAction(ConnectAction.UnsupportedSocialLoginBlocked(UnsupportedSocialLoginProvider.FACEBOOK))
+            assertThat(awaitItem().showSocialLoginNotice).isTrue()
+
+            viewModel.onAction(ConnectAction.DismissSocialLoginNotice)
+            assertThat(awaitItem().showSocialLoginNotice).isFalse()
+
+            viewModel.onAction(ConnectAction.UnsupportedSocialLoginBlocked(UnsupportedSocialLoginProvider.APPLE))
+            assertThat(awaitItem().showSocialLoginNotice).isTrue()
+
+            viewModel.onAction(ConnectAction.PageFinished("https://www.tiktok.com/@abdullah", "sessionid=valid"))
+            val signedIn = awaitItem()
+            assertThat(signedIn.isSessionCookieDetected).isTrue()
+            assertThat(signedIn.blockedSocialProvider).isNull()
+            assertThat(signedIn.showSocialLoginNotice).isFalse()
             cancelAndIgnoreRemainingEvents()
         }
     }

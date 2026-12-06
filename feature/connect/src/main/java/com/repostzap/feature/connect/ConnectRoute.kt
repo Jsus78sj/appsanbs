@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -15,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.repostzap.core.session.host.SessionWebViewHost
 import com.repostzap.core.session.host.SessionWebViewHostEntryPoint
 import com.repostzap.core.session.host.SessionWebViewUiListener
+import com.repostzap.core.session.host.UnsupportedSocialLoginProvider
 import dagger.hilt.android.EntryPointAccessors
 
 @Composable
@@ -69,6 +72,10 @@ private fun RetainedTikTokWebViewContainer(
 ) {
     val activityContext = LocalContext.current
 
+    // Bumped when the WebView's renderer dies. The host has already destroyed that WebView, so the
+    // effect below runs again and attaches a freshly created one.
+    var webViewGeneration by remember { mutableIntStateOf(0) }
+
     val listener = remember(onAction) {
         object : SessionWebViewUiListener {
             override fun onPageStarted(url: String) {
@@ -86,6 +93,14 @@ private fun RetainedTikTokWebViewContainer(
             override fun onPageLoadFailed(errorCode: Int) {
                 onAction(ConnectAction.PageLoadFailed(errorCode))
             }
+
+            override fun onRenderProcessGone() {
+                webViewGeneration += 1
+            }
+
+            override fun onUnsupportedSocialLoginBlocked(provider: UnsupportedSocialLoginProvider) {
+                onAction(ConnectAction.UnsupportedSocialLoginBlocked(provider))
+            }
         }
     }
 
@@ -98,7 +113,7 @@ private fun RetainedTikTokWebViewContainer(
         }
     }
 
-    DisposableEffect(sessionHost, activityContext, listener) {
+    DisposableEffect(sessionHost, activityContext, listener, webViewGeneration) {
         val webView = sessionHost.attachToUi(
             activityContext = activityContext,
             initialUrl = initialUrl,

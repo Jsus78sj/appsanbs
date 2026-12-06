@@ -8,6 +8,8 @@ import com.repostzap.core.data.repository.ScannedRepostRepository
 import com.repostzap.core.model.CleanupStopReason
 import com.repostzap.core.model.RepostItem
 import com.repostzap.core.session.NetworkMonitor
+import com.repostzap.core.session.engine.AutomationGate
+import com.repostzap.core.session.engine.AutomationOwner
 import com.repostzap.core.session.engine.ScanErrorReason
 import com.repostzap.core.session.engine.ScanEvent
 import com.repostzap.core.session.engine.SessionEngineResolver
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -36,6 +39,7 @@ class ScannerViewModel @Inject constructor(
     private val quotaRepository: QuotaRepository,
     private val engineResolver: SessionEngineResolver,
     networkMonitor: NetworkMonitor,
+    private val automationGate: AutomationGate,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -69,16 +73,30 @@ class ScannerViewModel @Inject constructor(
         }
     }
 
+    // Network state and "someone else owns the WebView" are folded into one flow so the main combine stays at five inputs.
+    private val environmentFlow: Flow<ScanEnvironment> = combine(
+        networkMonitor.isOnline,
+        automationGate.owner,
+    ) { isOnline, owner ->
+        ScanEnvironment(
+            isOnline = isOnline,
+            isCleanupRunning = owner == AutomationOwner.CLEANUP,
+            isSessionCheckRunning = owner == AutomationOwner.SESSION_CHECK,
+        )
+    }
+
     val uiState: StateFlow<ScannerUiState> = combine(
         filteredItemsFlow,
         scanControlState,
         quotaRepository.observeQuota(),
         quotaRepository.observeDemoMode(),
-        networkMonitor.isOnline,
-    ) { filtered, control, quota, isDemo, isOnline ->
+        environmentFlow,
+    ) { filtered, control, quota, isDemo, environment ->
         ScannerUiState(
             isDemoMode = isDemo,
-            isOnline = isOnline,
+            isOnline = environment.isOnline,
+            isCleanupRunning = environment.isCleanupRunning,
+            isSessionCheckRunning = environment.isSessionCheckRunning,
             isScanning = control.isScanning,
             liveFoundCount = if (control.isScanning) control.liveFoundCount else filtered.totalCount,
             searchQuery = filtered.query,
@@ -112,9 +130,19 @@ class ScannerViewModel @Inject constructor(
     }
 
     private fun startScan() {
-        activeScanJob?.cancel()
-        activeScanJob = viewModelScope.launch {
-            val isDemo = uiState.value.isDemoMode
+        // A scan already running keeps running. Restarting would cancel it and start the new one before
+        // the old one has let go of the lock, so the new one would be refused.
+        if (activeScanJob?.isActive == true) return
+        // Taken here, before launching, so two quick taps can never both pass the check. The screen
+        // disables its scan buttons while a cleanup or the start-up session check runs; this is the
+        // guard that does not depend on the UI.
+        if (!automationGate.tryAcquire(AutomationOwner.SCAN)) return
+
+        val job = viewModelScope.launch {
+            // The demo flag comes from its source of truth, not from a uiState snapshot: the
+            // StateFlow can still hold its initial value when a scan starts right after
+            // subscription, and a wrong flag here would skip live-mode safety recording.
+            val isDemo = quotaRepository.observeDemoMode().first()
             scanControlState.update {
                 it.copy(isScanning = true, liveFoundCount = 0, isConfirmationSheetOpen = false, failure = null)
             }
@@ -125,16 +153,23 @@ class ScannerViewModel @Inject constructor(
                 engine.scanReposts().collect { event ->
                     when (event) {
                         is ScanEvent.Progress -> {
+                            // Progress only drives the live counter. Writing the DB here would
+                            // wipe and rewrite the table on every scroll pass, losing the user's
+                            // selections mid-scan; the saved list updates once, on completion.
                             scanControlState.update { it.copy(isScanning = true, liveFoundCount = event.foundCount) }
-                            scannedRepostRepository.replaceScannedReposts(event.items)
                         }
                         is ScanEvent.Completed -> {
                             scannedRepostRepository.replaceScannedReposts(event.items)
                             scanControlState.update { it.copy(isScanning = false, liveFoundCount = event.items.size, failure = null) }
                         }
                         is ScanEvent.SafetyBlocked -> {
-                            if (!isDemo && event.stopReason == CleanupStopReason.CAPTCHA_DETECTED) {
-                                quotaRepository.recordSafetyIncident(isCaptcha = true)
+                            if (!isDemo &&
+                                (event.stopReason == CleanupStopReason.CAPTCHA_DETECTED ||
+                                    event.stopReason == CleanupStopReason.RATE_LIMITED)
+                            ) {
+                                quotaRepository.recordSafetyIncident(
+                                    isCaptcha = event.stopReason == CleanupStopReason.CAPTCHA_DETECTED,
+                                )
                             }
                             scanControlState.update { it.copy(isScanning = false, failure = ScannerFailure.SafetyBlocked(event.stopReason)) }
                         }
@@ -148,6 +183,10 @@ class ScannerViewModel @Inject constructor(
                 scanControlState.update { it.copy(isScanning = false, failure = ScannerFailure.ScanError(ScanErrorReason.UNKNOWN)) }
             }
         }
+        // invokeOnCompletion (not a finally block) so the lock is also freed when the job is cancelled
+        // before its body ever starts, for example when the ViewModel is cleared right after the tap.
+        job.invokeOnCompletion { automationGate.release(AutomationOwner.SCAN) }
+        activeScanJob = job
     }
 
     private fun updateSearchQuery(query: String) {
@@ -185,6 +224,12 @@ class ScannerViewModel @Inject constructor(
         val liveFoundCount: Int,
         val isConfirmationSheetOpen: Boolean,
         val failure: ScannerFailure?,
+    )
+
+    private data class ScanEnvironment(
+        val isOnline: Boolean,
+        val isCleanupRunning: Boolean,
+        val isSessionCheckRunning: Boolean,
     )
 
     private data class FilteredReposts(

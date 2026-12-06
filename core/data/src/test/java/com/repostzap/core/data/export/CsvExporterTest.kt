@@ -30,4 +30,28 @@ class CsvExporterTest {
         assertThat(csv).contains("@design.daily")
         assertThat(csv).contains("2023-11-14T22:13:20Z")
     }
+
+    @Test
+    fun writeCsv_neutralizesFormulaPrefixesInEveryPageSourcedField() {
+        val entry = CleanupLogEntry(
+            entryId = "e2",
+            runId = "run-1",
+            videoId = "=739991+1",
+            videoUrl = "https://cmd-run.example/video", // starts with 'h', must stay untouched
+            authorHandle = "@design.daily",
+            caption = "=HYPERLINK(\"https://evil.example\")",
+            removedAtEpochMillis = 1_700_000_000_000L,
+            status = CleanupEntryStatus.REMOVED,
+        )
+        val out = ByteArrayOutputStream()
+        exporter.writeCsv(listOf(entry), out)
+        val csv = out.toString(StandardCharsets.UTF_8.name())
+        assertThat(csv).contains("'=739991+1")
+        assertThat(csv).contains("'@design.daily")
+        assertThat(csv).contains("'=HYPERLINK(")
+        assertThat(csv).contains("https://cmd-run.example/video")
+        // The raw formula must not appear anywhere unneutralized.
+        assertThat(csv).doesNotContain(",=HYPERLINK")
+        assertThat(csv).doesNotContain(",=739991")
+    }
 }

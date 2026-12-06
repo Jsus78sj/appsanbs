@@ -36,6 +36,17 @@ sealed interface QuotaConsumeResult {
     ) : QuotaConsumeResult
 }
 
+/**
+ * Why no new action may start right now, or null when one is allowed. This is the single place
+ * that decides it: [QuotaPolicyEngine.consumeOne] uses it, and so does the cleaner, which checks
+ * before an attempt but only charges the quota once the removal succeeded.
+ */
+fun QuotaSnapshot.blockReason(): QuotaBlockReason? = when (accountHealth) {
+    AccountHealth.CAPTCHA_PAUSED -> QuotaBlockReason.CAPTCHA_PAUSED
+    AccountHealth.COOLING_DOWN -> QuotaBlockReason.ACCOUNT_COOLING_DOWN
+    AccountHealth.HEALTHY -> if (remainingToday <= 0) QuotaBlockReason.DAILY_LIMIT_REACHED else null
+}
+
 @Singleton
 class QuotaPolicyEngine @Inject constructor() {
 
@@ -106,18 +117,8 @@ class QuotaPolicyEngine @Inject constructor() {
         val reconciled = reconcile(state, currentEpochDay, nowEpochMillis)
         val snapshot = toSnapshot(reconciled, currentEpochDay, nowEpochMillis)
 
-        when (reconciled.accountHealth) {
-            AccountHealth.CAPTCHA_PAUSED -> {
-                return QuotaConsumeResult.Blocked(QuotaBlockReason.CAPTCHA_PAUSED, snapshot)
-            }
-            AccountHealth.COOLING_DOWN -> {
-                return QuotaConsumeResult.Blocked(QuotaBlockReason.ACCOUNT_COOLING_DOWN, snapshot)
-            }
-            AccountHealth.HEALTHY -> Unit
-        }
-
-        if (snapshot.remainingToday <= 0) {
-            return QuotaConsumeResult.Blocked(QuotaBlockReason.DAILY_LIMIT_REACHED, snapshot)
+        snapshot.blockReason()?.let { reason ->
+            return QuotaConsumeResult.Blocked(reason, snapshot)
         }
 
         val updated = reconciled.copy(usedToday = reconciled.usedToday + 1)
@@ -154,10 +155,20 @@ class QuotaPolicyEngine @Inject constructor() {
         cooldownUntilEpochMillis = nowEpochMillis + cooldownDurationMillis.coerceAtLeast(0L),
     )
 
-    fun clearCaptchaPause(state: QuotaLedgerState): QuotaLedgerState = state.copy(
-        accountHealth = AccountHealth.HEALTHY,
-        cooldownUntilEpochMillis = null,
-    )
+    /**
+     * Lifts a captcha pause once the user has verified the session. Only [AccountHealth.CAPTCHA_PAUSED]
+     * is cleared: a [AccountHealth.COOLING_DOWN] (rate-limit) cooldown must run to its end, so
+     * re-confirming the session can never be used to skip it.
+     */
+    fun clearCaptchaPause(state: QuotaLedgerState): QuotaLedgerState =
+        if (state.accountHealth == AccountHealth.CAPTCHA_PAUSED) {
+            state.copy(
+                accountHealth = AccountHealth.HEALTHY,
+                cooldownUntilEpochMillis = null,
+            )
+        } else {
+            state
+        }
 
     fun applyVerifiedReferrals(
         state: QuotaLedgerState,

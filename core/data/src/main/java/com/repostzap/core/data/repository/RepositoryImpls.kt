@@ -36,7 +36,8 @@ class DefaultScannedRepostRepository @Inject constructor(
     }
 
     override suspend fun replaceScannedReposts(items: List<RepostItem>) = withContext(ioDispatcher) {
-        dao.replaceAll(items.map { it.toEntity() })
+        // Preserves keep_selected for ids the user already reviewed (see the DAO's doc).
+        dao.replaceAllPreservingSelection(items.map { it.toEntity() })
     }
 
     override suspend fun setKeepSelected(id: String, keepSelected: Boolean) = withContext(ioDispatcher) {

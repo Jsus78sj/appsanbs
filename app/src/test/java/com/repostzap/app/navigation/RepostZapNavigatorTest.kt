@@ -45,4 +45,20 @@ class RepostZapNavigatorTest {
         navigator.selectTopLevelTab(TopLevelDestination.HOME)
         assertThat(stack).containsExactly(AppNavKey.Dashboard)
     }
+
+    @Test
+    fun navigateToActiveCleaner_opensWithoutAutoStartAndAvoidsDuplicateEntries() {
+        val stack = mutableListOf<NavKey>(AppNavKey.Dashboard)
+        val navigator = RepostZapNavigator(stack)
+
+        navigator.navigateToActiveCleaner(demoMode = false)
+        assertThat(stack).containsExactly(
+            AppNavKey.Dashboard,
+            AppNavKey.Cleaner(demoMode = false, autoStart = false),
+        ).inOrder()
+
+        // Tapping the notification again while already on Cleaner does not push a duplicate.
+        navigator.navigateToActiveCleaner(demoMode = false)
+        assertThat(stack).hasSize(2)
+    }
 }

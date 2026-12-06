@@ -198,6 +198,8 @@ private fun SafetyRecoveryContent(progress: CleanerProgress, onAction: (CleanerA
         CleanupStopReason.DAILY_LIMIT_REACHED -> Triple(stringResource(id = R.string.cleaner_safety_limit_title), stringResource(id = R.string.cleaner_safety_limit_desc), false)
         CleanupStopReason.SESSION_EXPIRED -> Triple(stringResource(id = R.string.cleaner_safety_session_title), stringResource(id = R.string.cleaner_safety_session_desc), true)
         CleanupStopReason.NETWORK_LOST -> Triple(stringResource(id = R.string.cleaner_safety_offline_title), stringResource(id = R.string.cleaner_safety_offline_desc), false)
+        CleanupStopReason.WEBVIEW_CRASHED -> Triple(stringResource(id = R.string.cleaner_safety_webview_title), stringResource(id = R.string.cleaner_safety_webview_desc), false)
+        CleanupStopReason.SELECTOR_MISMATCH -> Triple(stringResource(id = R.string.cleaner_safety_selector_title), stringResource(id = R.string.cleaner_safety_selector_desc), false)
         else -> Triple(stringResource(id = R.string.cleaner_safety_rate_title), stringResource(id = R.string.cleaner_safety_rate_desc), false)
     }
 

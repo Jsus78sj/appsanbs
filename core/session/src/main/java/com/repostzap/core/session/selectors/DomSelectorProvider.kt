@@ -25,6 +25,12 @@ data class DomSelectorConfig(
     val thumbnailSelector: String = "img",
     val captionSelector: String = "img[alt]",
     val unrepostButtonSelectors: List<String> = emptyList(),
+    /**
+     * CSS selectors that match the repost button (or one of its ancestors) ONLY while the video is
+     * currently reposted. Used as a fallback when the page exposes neither aria-pressed nor a
+     * "Remove repost" label. Without a readable state the engine refuses to click.
+     */
+    val repostedStateSelectors: List<String> = emptyList(),
     val captchaUrlPatterns: List<String> = emptyList(),
     val captchaDomSignatures: List<String> = emptyList(),
     val rateLimitSignatures: List<String> = emptyList(),

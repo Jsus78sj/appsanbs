@@ -32,6 +32,8 @@
     <string name="history_reason_rate_limit">توقّف تهدئة وقائي</string>
     <string name="history_reason_network">انقطع الاتصال</string>
     <string name="history_reason_session">انتهت الجلسة</string>
+    <string name="history_reason_webview">توقّف عارض الويب</string>
+    <string name="history_reason_selector">تغيّرت بنية الصفحة</string>
     <string name="history_empty_title">لا يوجد سجل تنظيف بعد</string>
     <string name="history_empty_desc">تُحفظ كل عملية تنظيف محلياً على هاتفك لتتمكن من مراجعتها أو تصديرها كملف CSV.</string>
     <string name="history_empty_cta">جرّب النسخة التجريبية</string>

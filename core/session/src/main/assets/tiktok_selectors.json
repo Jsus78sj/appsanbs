@@ -19,6 +19,7 @@
     "button[aria-label*='Remove repost']",
     "button[aria-label*='إزالة إعادة النشر']"
   ],
+  "repostedStateSelectors": [],
   "captchaUrlPatterns": [
     "captcha",
     "ttwid-verify"
@@ -41,7 +42,7 @@
   ],
   "sessionExpiredDomSignatures": [
     "log in to tiktok",
-    "data-e2e=\"top-login-button\"",
+    "top-login-button",
     "تسجيل الدخول إلى tiktok"
   ],
   "maxScrollPasses": 12

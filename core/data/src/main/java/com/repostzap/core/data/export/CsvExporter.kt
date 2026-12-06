@@ -26,9 +26,11 @@ class CsvExporter @Inject constructor() {
             sb.append(escapeField(entry.runId)).append(',')
             sb.append(escapeField(formatter.format(Date(entry.removedAtEpochMillis)))).append(',')
             sb.append(escapeField(entry.status.name)).append(',')
-            sb.append(escapeField(entry.authorHandle)).append(',')
-            sb.append(escapeField(entry.videoId)).append(',')
-            sb.append(escapeField(entry.videoUrl)).append(',')
+            // Everything that came from the page (not just the caption) can start with = + - @
+            // or a tab and so must be neutralized before a spreadsheet app interprets it as a formula.
+            sb.append(escapeField(neutralizeFormula(entry.authorHandle))).append(',')
+            sb.append(escapeField(neutralizeFormula(entry.videoId))).append(',')
+            sb.append(escapeField(neutralizeFormula(entry.videoUrl))).append(',')
             sb.append(escapeField(neutralizeFormula(entry.caption)))
             sb.append(CRLF)
         }

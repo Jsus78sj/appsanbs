@@ -164,10 +164,12 @@ private fun CleanupRunCard(run: CleanupRun, formattedDate: String) {
         CleanupStopReason.RATE_LIMITED -> stringResource(id = R.string.history_reason_rate_limit)
         CleanupStopReason.NETWORK_LOST -> stringResource(id = R.string.history_reason_network)
         CleanupStopReason.SESSION_EXPIRED -> stringResource(id = R.string.history_reason_session)
+        CleanupStopReason.WEBVIEW_CRASHED -> stringResource(id = R.string.history_reason_webview)
+        CleanupStopReason.SELECTOR_MISMATCH -> stringResource(id = R.string.history_reason_selector)
     }
     val reasonTone = when (run.stopReason) {
         CleanupStopReason.COMPLETED -> StatusPillTone.Healthy
-        CleanupStopReason.CAPTCHA_DETECTED, CleanupStopReason.RATE_LIMITED, CleanupStopReason.SESSION_EXPIRED -> StatusPillTone.Error
+        CleanupStopReason.CAPTCHA_DETECTED, CleanupStopReason.RATE_LIMITED, CleanupStopReason.SESSION_EXPIRED, CleanupStopReason.WEBVIEW_CRASHED, CleanupStopReason.SELECTOR_MISMATCH -> StatusPillTone.Error
         else -> StatusPillTone.Warning
     }
     val removedSummary = buildString {

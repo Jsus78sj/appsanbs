@@ -9,10 +9,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ScannedRepostDao {
-    @Query("SELECT * FROM scanned_reposts ORDER BY scanned_at DESC")
+    // display_order keeps the scan's encounter order stable; scanned_at only breaks ties between runs.
+    @Query("SELECT * FROM scanned_reposts ORDER BY display_order ASC, scanned_at DESC")
     fun observeAll(): Flow<List<ScannedRepostEntity>>
 
-    @Query("SELECT * FROM scanned_reposts WHERE keep_selected = 0 ORDER BY scanned_at DESC")
+    @Query("SELECT * FROM scanned_reposts WHERE keep_selected = 0 ORDER BY display_order ASC, scanned_at DESC")
     suspend fun getMarkedForRemoval(): List<ScannedRepostEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -29,6 +30,28 @@ interface ScannedRepostDao {
 
     @Query("DELETE FROM scanned_reposts")
     suspend fun clearAll()
+
+    data class KeepSelection(val id: String, val keepSelected: Boolean)
+
+    @Query("SELECT id, keep_selected AS keepSelected FROM scanned_reposts WHERE id IN (:ids)")
+    suspend fun getKeepSelectionFor(ids: List<String>): List<KeepSelection>
+
+    /**
+     * Replaces the whole table with [items] while carrying the user's keep/remove choices over to
+     * the freshly scanned rows with the same id. A plain REPLACE upsert would reset every choice
+     * to the engine's safe default (keep), silently unmarking items the user chose to remove.
+     */
+    @Transaction
+    suspend fun replaceAllPreservingSelection(items: List<ScannedRepostEntity>) {
+        clearAll()
+        if (items.isEmpty()) return
+        val keptById = getKeepSelectionFor(items.map { it.id }).associate { it.id to it.keepSelected }
+        upsertAll(
+            items.map { entity ->
+                keptById[entity.id]?.let { entity.copy(keepSelected = it) } ?: entity
+            },
+        )
+    }
 
     @Transaction
     suspend fun replaceAll(items: List<ScannedRepostEntity>) {

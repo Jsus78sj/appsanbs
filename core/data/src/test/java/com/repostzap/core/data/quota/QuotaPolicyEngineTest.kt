@@ -47,6 +47,54 @@ class QuotaPolicyEngineTest {
     }
 
     @Test
+    fun clearCaptchaPause_liftsCaptchaPauseAndAllowsConsumption() {
+        val healthy = QuotaLedgerState(usedToday = 5, lastResetEpochDay = 20_000L)
+        val paused = engine.recordSafetyIncident(healthy, isCaptcha = true, nowEpochMillis = 5_000L)
+        val cleared = engine.clearCaptchaPause(paused)
+        assertThat(cleared.accountHealth).isEqualTo(AccountHealth.HEALTHY)
+        assertThat(cleared.cooldownUntilEpochMillis).isNull()
+        val result = engine.consumeOne(cleared, currentEpochDay = 20_000L, nowEpochMillis = 6_000L)
+        assertThat(result).isInstanceOf(QuotaConsumeResult.Allowed::class.java)
+    }
+
+    @Test
+    fun clearCaptchaPause_doesNotSkipRateLimitCooldown() {
+        val healthy = QuotaLedgerState(usedToday = 5, lastResetEpochDay = 20_000L)
+        val cooling = engine.recordSafetyIncident(
+            healthy,
+            isCaptcha = false,
+            nowEpochMillis = 5_000L,
+            cooldownDurationMillis = 10_000L,
+        )
+        val afterClear = engine.clearCaptchaPause(cooling)
+        assertThat(afterClear).isEqualTo(cooling)
+        assertThat(afterClear.accountHealth).isEqualTo(AccountHealth.COOLING_DOWN)
+        assertThat(afterClear.cooldownUntilEpochMillis).isEqualTo(15_000L)
+        val result = engine.consumeOne(afterClear, currentEpochDay = 20_000L, nowEpochMillis = 6_000L)
+        assertThat((result as QuotaConsumeResult.Blocked).reason)
+            .isEqualTo(QuotaBlockReason.ACCOUNT_COOLING_DOWN)
+    }
+
+    @Test
+    fun clearCaptchaPause_leavesHealthyStateUntouched() {
+        val healthy = QuotaLedgerState(healthBonus = 20, usedToday = 3, lastResetEpochDay = 20_000L)
+        assertThat(engine.clearCaptchaPause(healthy)).isEqualTo(healthy)
+    }
+
+    @Test
+    fun cooldown_endsOnItsOwnAfterTheConfiguredDuration() {
+        val healthy = QuotaLedgerState(usedToday = 5, lastResetEpochDay = 20_000L)
+        val cooling = engine.recordSafetyIncident(
+            healthy,
+            isCaptcha = false,
+            nowEpochMillis = 5_000L,
+            cooldownDurationMillis = 10_000L,
+        )
+        val result = engine.consumeOne(cooling, currentEpochDay = 20_000L, nowEpochMillis = 15_000L)
+        assertThat(result).isInstanceOf(QuotaConsumeResult.Allowed::class.java)
+    }
+
+    @Test
     fun demoSession_doesNotMutateHealthBonus() {
         val initial = QuotaLedgerState(healthBonus = 0, lastResetEpochDay = 20_000L)
         val afterDemo = engine.recordCleanSessionCompletion(initial, 15, isDemo = true, currentEpochDay = 20_000L, nowEpochMillis = 5_000L)

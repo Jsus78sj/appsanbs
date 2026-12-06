@@ -4,6 +4,7 @@ import com.repostzap.core.model.CleanupStopReason
 import com.repostzap.core.model.RepostItem
 import com.repostzap.core.session.SessionStateRepository
 import com.repostzap.core.session.captcha.CaptchaDetector
+import com.repostzap.core.session.captcha.DomSafetyProbe
 import com.repostzap.core.session.captcha.SafetySignal
 import com.repostzap.core.session.pacing.HumanPacingPolicy
 import com.repostzap.core.session.pacing.PacingSleeper
@@ -28,9 +29,31 @@ class TikTokWebViewSessionEngine @Inject constructor(
     private val sleeper: PacingSleeper,
     private val sessionStateRepository: SessionStateRepository,
     private val json: Json,
-) : RepostSessionEngine {
+) : RepostSessionEngine, SessionChecker {
 
     override val isDemoEngine: Boolean = false
+
+    override suspend fun checkSession(): SessionCheck {
+        val goneAtStart = webViewBridge.renderProcessGoneCount
+        val rateLimitAtStart = webViewBridge.httpRateLimitCount
+        val config = selectorProvider.getSelectors()
+        // A page that never finished loading tells nothing about the session (the bridge reports that as a failure).
+        if (webViewBridge.navigateTo(config.profileUrl).isFailure) return SessionCheck.INCONCLUSIVE
+        if (httpRateLimitedSince(rateLimitAtStart)) return SessionCheck.INCONCLUSIVE
+
+        sleeper.sleep(INITIAL_PAGE_SETTLE_MS)
+
+        val blocked = checkPageSafety(config)
+        // After a crash the WebView is a fresh blank one, which could be mistaken for a signed-out page.
+        if (renderGoneSince(goneAtStart)) return SessionCheck.INCONCLUSIVE
+        if (httpRateLimitedSince(rateLimitAtStart)) return SessionCheck.INCONCLUSIVE
+        return when (blocked?.stopReason) {
+            null -> SessionCheck.SIGNED_IN
+            CleanupStopReason.SESSION_EXPIRED -> SessionCheck.EXPIRED
+            // Captcha or rate limit: TikTok is asking something else of us, not saying the session ended.
+            else -> SessionCheck.INCONCLUSIVE
+        }
+    }
 
     override fun scanReposts(): Flow<ScanEvent> = flow {
         if (!webViewBridge.isAttached) {
@@ -38,8 +61,18 @@ class TikTokWebViewSessionEngine @Inject constructor(
             return@flow
         }
 
+        val goneAtStart = webViewBridge.renderProcessGoneCount
+        val rateLimitAtStart = webViewBridge.httpRateLimitCount
         val config = selectorProvider.getSelectors()
         val navResult = webViewBridge.navigateTo(config.profileUrl)
+        if (renderGoneSince(goneAtStart)) {
+            emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
+            return@flow
+        }
+        if (httpRateLimitedSince(rateLimitAtStart)) {
+            emit(ScanEvent.SafetyBlocked(CleanupStopReason.RATE_LIMITED))
+            return@flow
+        }
         if (navResult.isFailure) {
             emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
             return@flow
@@ -47,26 +80,66 @@ class TikTokWebViewSessionEngine @Inject constructor(
 
         sleeper.sleep(INITIAL_PAGE_SETTLE_MS)
 
-        checkPageSafety(config)?.let { blocked ->
+        val firstSafety = checkPageSafety(config)
+        if (renderGoneSince(goneAtStart)) {
+            emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
+            return@flow
+        }
+        if (httpRateLimitedSince(rateLimitAtStart)) {
+            emit(ScanEvent.SafetyBlocked(CleanupStopReason.RATE_LIMITED))
+            return@flow
+        }
+        firstSafety?.let { blocked ->
             handleSafetySignal(blocked)
             emit(ScanEvent.SafetyBlocked(blocked.stopReason))
             return@flow
         }
 
-        webViewBridge.evaluateJsonString(buildClickRepostsTabScript(config))
+        val tabResult = webViewBridge.evaluateJsonString(buildClickRepostsTabScript(config))
         sleeper.sleep(TAB_SETTLE_MS)
+        if (renderGoneSince(goneAtStart)) {
+            emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
+            return@flow
+        }
+        if (httpRateLimitedSince(rateLimitAtStart)) {
+            emit(ScanEvent.SafetyBlocked(CleanupStopReason.RATE_LIMITED))
+            return@flow
+        }
+        // Without the Reposts tab we would scan the wrong grid and finish with an empty list that
+        // wipes the saved one, so a missing tab is a selector failure, not an empty profile.
+        if (tabResult.getOrNull().orEmpty().trim() == STATUS_NOT_FOUND) {
+            emit(ScanEvent.Error(ScanErrorReason.SELECTOR_MISMATCH))
+            return@flow
+        }
 
         val collected = LinkedHashMap<String, RepostItem>()
         var stagnantPasses = 0
 
         for (pass in 0 until config.maxScrollPasses.coerceAtLeast(1)) {
-            checkPageSafety(config)?.let { blocked ->
+            val passSafety = checkPageSafety(config)
+            if (renderGoneSince(goneAtStart)) {
+                emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
+                return@flow
+            }
+            if (httpRateLimitedSince(rateLimitAtStart)) {
+                emit(ScanEvent.SafetyBlocked(CleanupStopReason.RATE_LIMITED))
+                return@flow
+            }
+            passSafety?.let { blocked ->
                 handleSafetySignal(blocked)
                 emit(ScanEvent.SafetyBlocked(blocked.stopReason))
                 return@flow
             }
 
             val evalResult = webViewBridge.evaluateJsonString(buildExtractRepostsScript(config))
+            if (renderGoneSince(goneAtStart)) {
+                emit(ScanEvent.Error(ScanErrorReason.NAVIGATION_FAILED))
+                return@flow
+            }
+            if (httpRateLimitedSince(rateLimitAtStart)) {
+                emit(ScanEvent.SafetyBlocked(CleanupStopReason.RATE_LIMITED))
+                return@flow
+            }
             val rawJson = evalResult.getOrNull()
             if (rawJson.isNullOrBlank()) {
                 emit(ScanEvent.Error(ScanErrorReason.SELECTOR_MISMATCH))
@@ -88,8 +161,11 @@ class TikTokWebViewSessionEngine @Inject constructor(
                         caption = dto.caption.orEmpty(),
                         thumbnailUrl = dto.thumbnailUrl?.takeIf { it.isNotBlank() },
                         scannedAtEpochMillis = now,
-                        keepSelected = false,
+                        // Safe opt-in default: nothing is marked for removal until the user selects it.
+                        keepSelected = true,
                         isDemo = false,
+                        // Stable secondary sort key: every item of one scan shares `now`.
+                        displayOrder = collected.size,
                     )
                 }
             }
@@ -110,6 +186,10 @@ class TikTokWebViewSessionEngine @Inject constructor(
 
             webViewBridge.evaluateJsonString(SCROLL_DOWN_SCRIPT)
             sleeper.sleep(SCROLL_SETTLE_MS)
+            if (httpRateLimitedSince(rateLimitAtStart)) {
+                emit(ScanEvent.SafetyBlocked(CleanupStopReason.RATE_LIMITED))
+                return@flow
+            }
         }
 
         emit(ScanEvent.Completed(items = collected.values.toList()))
@@ -121,60 +201,175 @@ class TikTokWebViewSessionEngine @Inject constructor(
         onDelayScheduled: (delaySeconds: Int, isBatchPause: Boolean) -> Unit,
     ): RemovalOutcome {
         if (!webViewBridge.isAttached) {
-            return RemovalOutcome.Failed(itemId = item.id, retryable = true)
+            return RemovalOutcome.Failed(
+                itemId = item.id,
+                retryable = true,
+                failureKind = RemovalFailureKind.SCRIPT_FAILED,
+            )
         }
 
+        val goneAtStart = webViewBridge.renderProcessGoneCount
+        val rateLimitAtStart = webViewBridge.httpRateLimitCount
         val config = selectorProvider.getSelectors()
 
-        checkPageSafety(config)?.let { blocked ->
-            handleSafetySignal(blocked)
-            return RemovalOutcome.SafetyBlocked(blocked.stopReason)
-        }
+        safetyOrCrash(config, goneAtStart, rateLimitAtStart)?.let { return it }
 
         val plan = pacingPolicy.nextDelayForAction(completedInRun)
         onDelayScheduled(plan.delaySeconds, plan.isBatchPause)
         sleeper.sleep(plan.delayMillis)
 
         val navResult = webViewBridge.navigateTo(item.videoUrl)
+        if (renderGoneSince(goneAtStart)) return renderGoneOutcome()
+        if (httpRateLimitedSince(rateLimitAtStart)) return rateLimitedOutcome()
         if (navResult.isFailure) {
-            return RemovalOutcome.Failed(itemId = item.id, retryable = true)
+            return RemovalOutcome.Failed(
+                itemId = item.id,
+                retryable = true,
+                failureKind = RemovalFailureKind.SCRIPT_FAILED,
+            )
         }
         sleeper.sleep(VIDEO_SETTLE_MS)
 
-        checkPageSafety(config)?.let { blocked ->
-            handleSafetySignal(blocked)
-            return RemovalOutcome.SafetyBlocked(blocked.stopReason)
-        }
+        safetyOrCrash(config, goneAtStart, rateLimitAtStart)?.let { return it }
 
+        // The repost button is a toggle: the script clicks it ONLY when the page proves the
+        // video is currently reposted, otherwise it would re-repost the video.
         val clickResult = webViewBridge.evaluateJsonString(buildUnrepostClickScript(config))
+        if (renderGoneSince(goneAtStart)) return renderGoneOutcome()
+        if (httpRateLimitedSince(rateLimitAtStart)) return rateLimitedOutcome()
         val status = clickResult.getOrNull().orEmpty().trim()
         sleeper.sleep(POST_CLICK_SETTLE_MS)
 
-        checkPageSafety(config)?.let { blocked ->
-            handleSafetySignal(blocked)
-            return RemovalOutcome.SafetyBlocked(blocked.stopReason)
+        safetyOrCrash(config, goneAtStart, rateLimitAtStart)?.let { return it }
+
+        if (!status.startsWith("$STATUS_CLICKED:")) {
+            // Nothing was clicked. The page told us why in most cases: the video is not reposted
+            // anymore (AlreadyRemoved — the list drops it and no quota is charged), the button or
+            // its state is missing (non-retryable; feeds the run's consecutive-failure breaker),
+            // or the script itself failed (retryable).
+            return when (status) {
+                STATUS_NOT_REPOSTED -> RemovalOutcome.AlreadyRemoved(itemId = item.id)
+                STATUS_NOT_FOUND -> RemovalOutcome.Failed(
+                    itemId = item.id,
+                    retryable = false,
+                    failureKind = RemovalFailureKind.BUTTON_NOT_FOUND,
+                )
+                STATUS_UNKNOWN_STATE -> RemovalOutcome.Failed(
+                    itemId = item.id,
+                    retryable = false,
+                    failureKind = RemovalFailureKind.STATE_UNREADABLE,
+                )
+                else -> RemovalOutcome.Failed(
+                    itemId = item.id,
+                    retryable = true,
+                    failureKind = RemovalFailureKind.SCRIPT_FAILED,
+                )
+            }
         }
 
-        return when (status) {
-            STATUS_CLICKED -> RemovalOutcome.Removed(
+        val method = status.substringAfter(':')
+        if (method !in STATE_METHODS) {
+            return RemovalOutcome.Failed(
+                itemId = item.id,
+                retryable = false,
+                failureKind = RemovalFailureKind.UNVERIFIED,
+            )
+        }
+
+        // Confirm the click really removed the repost before reporting success.
+        var verification = verifyUnrepost(config, method)
+        if (verification == VERIFY_STILL_REPOSTED) {
+            sleeper.sleep(VERIFY_RETRY_SETTLE_MS)
+            verification = verifyUnrepost(config, method)
+        }
+        if (renderGoneSince(goneAtStart)) return renderGoneOutcome()
+        if (httpRateLimitedSince(rateLimitAtStart)) return rateLimitedOutcome()
+
+        return when (verification) {
+            VERIFY_REMOVED -> RemovalOutcome.Removed(
                 itemId = item.id,
                 waitedMillis = plan.delayMillis,
             )
+            VERIFY_STILL_REPOSTED -> RemovalOutcome.Failed(
+                itemId = item.id,
+                retryable = true,
+                failureKind = RemovalFailureKind.STILL_REPOSTED,
+            )
             else -> RemovalOutcome.Failed(
                 itemId = item.id,
-                retryable = status != STATUS_NOT_FOUND,
+                retryable = false,
+                failureKind = RemovalFailureKind.UNVERIFIED,
             )
         }
     }
 
+    private fun renderGoneSince(countAtStart: Int): Boolean =
+        webViewBridge.renderProcessGoneCount != countAtStart
+
+    private fun httpRateLimitedSince(countAtStart: Int): Boolean =
+        webViewBridge.httpRateLimitCount != countAtStart
+
+    /** The page was lost mid-action: stop the run. The item stays in the list for the next run. */
+    private fun renderGoneOutcome(): RemovalOutcome =
+        RemovalOutcome.SafetyBlocked(CleanupStopReason.WEBVIEW_CRASHED)
+
+    /** TikTok returned HTTP 403/429 during the action: stop the run and trigger cooldown. */
+    private fun rateLimitedOutcome(): RemovalOutcome =
+        RemovalOutcome.SafetyBlocked(CleanupStopReason.RATE_LIMITED)
+
+    /**
+     * Runs the page safety check. A crash or HTTP 403/429 rate-limit signal is reported before the
+     * DOM check's result is used, because a blank/error WebView could otherwise be misclassified.
+     */
+    private suspend fun safetyOrCrash(
+        config: DomSelectorConfig,
+        countAtStart: Int,
+        rateLimitAtStart: Int,
+    ): RemovalOutcome? {
+        if (renderGoneSince(countAtStart)) return renderGoneOutcome()
+        if (httpRateLimitedSince(rateLimitAtStart)) return rateLimitedOutcome()
+        val blocked = checkPageSafety(config)
+        if (renderGoneSince(countAtStart)) return renderGoneOutcome()
+        if (httpRateLimitedSince(rateLimitAtStart)) return rateLimitedOutcome()
+        if (blocked != null) {
+            handleSafetySignal(blocked)
+            return RemovalOutcome.SafetyBlocked(blocked.stopReason)
+        }
+        return null
+    }
+
+    private suspend fun verifyUnrepost(config: DomSelectorConfig, method: String): String =
+        webViewBridge
+            .evaluateJsonString(buildUnrepostVerifyScript(config, method))
+            .getOrNull()
+            .orEmpty()
+            .trim()
+
     private suspend fun checkPageSafety(config: DomSelectorConfig): SafetySignal.Blocked? {
         val url = webViewBridge.currentUrl()
-        val snippet = webViewBridge.evaluateJsonString(PAGE_SNAPSHOT_SCRIPT).getOrNull()
+        val probeJson = webViewBridge.evaluateJsonString(buildPageSafetyProbeScript(config)).getOrNull()
+        val probe = parseSafetyProbe(probeJson)
         return captchaDetector.inspect(
             url = url,
-            pageContentSnippet = snippet,
+            domProbe = probe,
             config = config,
         ) as? SafetySignal.Blocked
+    }
+
+    /**
+     * The probe script resolves safety signatures inside the page itself and returns only the
+     * verdict. This replaces the old text-snapshot approach (first 80 `[id]/[data-e2e]` elements +
+     * first 2000 characters): TikTok appends the captcha widget at the end of a long page, so the
+     * snapshot routinely missed it and the run could keep acting through an open captcha.
+     */
+    private fun parseSafetyProbe(rawJson: String?): DomSafetyProbe? {
+        if (rawJson.isNullOrBlank()) return null
+        return try {
+            json.decodeFromString<DomSafetyProbe>(rawJson)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
     }
 
     private suspend fun handleSafetySignal(blocked: SafetySignal.Blocked) {
@@ -251,14 +446,135 @@ class TikTokWebViewSessionEngine @Inject constructor(
             ListSerializer(String.serializer()),
             config.unrepostButtonSelectors,
         )
+        val repostedJson = json.encodeToString(
+            ListSerializer(String.serializer()),
+            config.repostedStateSelectors,
+        )
         return """
+            /* UNREPOST_CLICK */
             (function() {
               const selectors = $selectorsJson;
-              for (const s of selectors) {
-                const btn = document.querySelector(s);
-                if (btn) { btn.click(); return "$STATUS_CLICKED"; }
+              const repostedSelectors = $repostedJson;
+              $REPOST_STATE_HELPERS_JS
+              const el = resolveButton(selectors);
+              if (!el) return "$STATUS_NOT_FOUND";
+              const target = el.closest("button,[role='button']") || el;
+
+              // aria-pressed is authoritative when the page provides it.
+              const aria = stateBy("aria", el, target, repostedSelectors, false);
+              if (aria === true) { target.click(); return "$STATUS_CLICKED:aria"; }
+              if (aria === false) return "$STATUS_NOT_REPOSTED";
+
+              const label = stateBy("label", el, target, repostedSelectors, false);
+              if (label === true) { target.click(); return "$STATUS_CLICKED:label"; }
+
+              const sel = stateBy("selector", el, target, repostedSelectors, false);
+              if (sel === true) { target.click(); return "$STATUS_CLICKED:selector"; }
+
+              if (label === false) return "$STATUS_NOT_REPOSTED";
+              return "$STATUS_UNKNOWN_STATE";
+            })();
+        """.trimIndent()
+    }
+
+    private fun buildUnrepostVerifyScript(config: DomSelectorConfig, method: String): String {
+        val selectorsJson = json.encodeToString(
+            ListSerializer(String.serializer()),
+            config.unrepostButtonSelectors,
+        )
+        val repostedJson = json.encodeToString(
+            ListSerializer(String.serializer()),
+            config.repostedStateSelectors,
+        )
+        val methodJson = json.encodeToString(String.serializer(), method)
+        return """
+            /* UNREPOST_VERIFY */
+            (function() {
+              const selectors = $selectorsJson;
+              const repostedSelectors = $repostedJson;
+              const method = $methodJson;
+              $REPOST_STATE_HELPERS_JS
+              const el = resolveButton(selectors);
+              if (!el) return "$VERIFY_UNVERIFIED";
+              const target = el.closest("button,[role='button']") || el;
+              const st = stateBy(method, el, target, repostedSelectors, true);
+              if (st === true) return "$VERIFY_STILL_REPOSTED";
+              if (st === false) return "$VERIFY_REMOVED";
+              return "$VERIFY_UNVERIFIED";
+            })();
+        """.trimIndent()
+    }
+
+    /**
+     * Builds the page-probe script. It returns a JSON object holding the FIRST matching signature
+     * of each category (null when none matched). Matching rules, per category:
+     *  - captcha signatures: CSS-selector variants, then UI-container text, then full body text.
+     *    Missing a captcha is the worst outcome, so text there may match anywhere.
+     *  - rate-limit and session-expired signatures: selector variants and UI-container text only —
+     *    never video captions or comments, which can contain the same words by coincidence.
+     */
+    private fun buildPageSafetyProbeScript(config: DomSelectorConfig): String {
+        val captchaJson = json.encodeToString(
+            ListSerializer(String.serializer()),
+            config.captchaDomSignatures,
+        )
+        val rateJson = json.encodeToString(
+            ListSerializer(String.serializer()),
+            config.rateLimitSignatures,
+        )
+        val expiredJson = json.encodeToString(
+            ListSerializer(String.serializer()),
+            config.sessionExpiredDomSignatures,
+        )
+        return """
+            /* PAGE_SAFETY_PROBE */
+            (function() {
+              const UI_TEXT_SCOPE = $uiTextScopeJson;
+              function variantSelectors(sig) {
+                const safe = sig.replace(/'/g, "");
+                return [safe, "#" + safe, "." + safe,
+                  "[id*='" + safe + "']", "[class*='" + safe + "']",
+                  "[data-e2e*='" + safe + "']", "[data-e2e='" + safe + "']"];
               }
-              return "$STATUS_NOT_FOUND";
+              function matchesAnySelector(sig) {
+                for (const sel of variantSelectors(sig)) {
+                  try { if (document.querySelector(sel)) return true; } catch (e) {}
+                }
+                return false;
+              }
+              function matchesScopedText(sig) {
+                const needle = sig.toLowerCase();
+                if (!needle) return false;
+                try {
+                  const nodes = document.querySelectorAll(UI_TEXT_SCOPE);
+                  for (const node of nodes) {
+                    const text = (node.innerText || node.textContent || "").toLowerCase();
+                    if (text && text.indexOf(needle) !== -1) return true;
+                  }
+                } catch (e) {}
+                return false;
+              }
+              function fullBodyTextHas(sig) {
+                const body = document.body;
+                if (!body) return false;
+                return (body.innerText || "").toLowerCase().indexOf(sig.toLowerCase()) !== -1;
+              }
+              function findMatch(sigs, allowFullText) {
+                for (const sig of sigs) {
+                  const s = (sig || "").trim();
+                  if (!s) continue;
+                  if (matchesAnySelector(s) || matchesScopedText(s) || (allowFullText && fullBodyTextHas(s))) return s;
+                }
+                return null;
+              }
+              const captchaSigs = $captchaJson;
+              const rateSigs = $rateJson;
+              const expiredSigs = $expiredJson;
+              return JSON.stringify({
+                captchaSignature: findMatch(captchaSigs, true),
+                rateLimitSignature: findMatch(rateSigs, false),
+                sessionExpiredSignature: findMatch(expiredSigs, false)
+              });
             })();
         """.trimIndent()
     }
@@ -272,10 +588,28 @@ class TikTokWebViewSessionEngine @Inject constructor(
         val thumbnailUrl: String? = null,
     )
 
+    /**
+     * Elements whose text may legitimately announce rate limiting, a login prompt or a captcha
+     * widget: dialogs, alerts, toasts, banners, and elements whose own class/id/data-e2e mention
+     * captcha, verify, login or dialog/toast. Video captions and comments are deliberately NOT in
+     * this scope, so a caption written by another user cannot stop a run.
+     */
+    private val uiTextScopeJson: String = Json.encodeToString(
+        String.serializer(),
+        UI_TEXT_SCOPE_SELECTOR,
+    )
+
     private companion object {
         const val UNKNOWN_HANDLE = "@tiktok"
         const val STATUS_CLICKED = "CLICKED"
         const val STATUS_NOT_FOUND = "NOT_FOUND"
+        const val STATUS_NOT_REPOSTED = "NOT_REPOSTED"
+        const val STATUS_UNKNOWN_STATE = "UNKNOWN_STATE"
+        const val VERIFY_REMOVED = "REMOVED"
+        const val VERIFY_STILL_REPOSTED = "STILL_REPOSTED"
+        const val VERIFY_UNVERIFIED = "UNVERIFIED"
+        val STATE_METHODS = setOf("aria", "label", "selector")
+        const val VERIFY_RETRY_SETTLE_MS = 1_500L
         const val MAX_STAGNANT_PASSES = 2
         const val INITIAL_PAGE_SETTLE_MS = 1_500L
         const val TAB_SETTLE_MS = 1_200L
@@ -283,16 +617,61 @@ class TikTokWebViewSessionEngine @Inject constructor(
         const val VIDEO_SETTLE_MS = 1_200L
         const val POST_CLICK_SETTLE_MS = 800L
 
-        const val PAGE_SNAPSHOT_SCRIPT = """
-            (function() {
-              const title = document.title || "";
-              const text = (document.body && document.body.innerText) ? document.body.innerText.slice(0, 2000) : "";
-              const htmlIds = Array.from(document.querySelectorAll("[id],[data-e2e]"))
-                .slice(0, 80)
-                .map(el => (el.id || "") + " " + (el.getAttribute("data-e2e") || ""))
-                .join(" ");
-              return title + " " + htmlIds + " " + text;
-            })();
+        /**
+         * Elements whose text may legitimately announce rate limiting, a login prompt or a captcha
+         * widget: dialogs, alerts, toasts, banners, and elements whose own class/id/data-e2e
+         * mention captcha, verify, login or dialog/toast. Video captions and comments are
+         * deliberately NOT in this scope, so a caption written by another user cannot stop a run.
+         */
+        const val UI_TEXT_SCOPE_SELECTOR =
+            "[role='dialog'],[role='alertdialog'],[role='alert'],[role='status'],[role='banner']," +
+                "[class*='captcha'],[class*='Captcha'],[class*='verify'],[class*='Verify']," +
+                "[class*='dialog'],[class*='Dialog'],[class*='modal'],[class*='Modal']," +
+                "[class*='toast'],[class*='Toast'],[class*='login'],[class*='Login']," +
+                "[id*='captcha'],[id*='login'],[id*='Login'],[id*='verify'],[id*='Verify']," +
+                "[data-e2e*='captcha'],[data-e2e*='verify'],[data-e2e*='toast']," +
+                "[data-e2e*='login'],[data-e2e*='Login']"
+
+        /**
+         * Shared JS helpers. stateBy() returns true (reposted), false (not reposted) or null
+         * (cannot tell) using one detection method:
+         *  - "aria": aria-pressed on the button or its inner element
+         *  - "label": aria-label ("Remove repost" => reposted, plain "Repost" => not reposted)
+         *  - "selector": the element/ancestor matches one of repostedStateSelectors
+         * With missIsFalse, a "selector" miss means false (used after the click to confirm the change).
+         */
+        const val REPOST_STATE_HELPERS_JS = """
+            function resolveButton(list) {
+              for (const s of list) {
+                let found = null;
+                try { found = document.querySelector(s); } catch (e) { found = null; }
+                if (found) return found;
+              }
+              return null;
+            }
+            function stateBy(method, el, target, repostedSelectors, missIsFalse) {
+              if (method === "aria") {
+                for (const node of [el, target]) {
+                  const p = node.getAttribute("aria-pressed");
+                  if (p === "true") return true;
+                  if (p === "false") return false;
+                }
+                return null;
+              }
+              if (method === "label") {
+                const label = ((el.getAttribute("aria-label") || "") + " " +
+                  (target.getAttribute("aria-label") || "")).toLowerCase();
+                if (/remove|undo|unrepost|إزالة|إلغاء/.test(label)) return true;
+                if (/repost|إعادة/.test(label)) return false;
+                return null;
+              }
+              for (const s of repostedSelectors) {
+                try {
+                  if (el.matches(s) || target.matches(s) || el.closest(s)) return true;
+                } catch (e) {}
+              }
+              return missIsFalse ? false : null;
+            }
         """
 
         const val SCROLL_DOWN_SCRIPT = """

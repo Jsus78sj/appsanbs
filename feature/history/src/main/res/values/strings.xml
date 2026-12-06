@@ -24,6 +24,8 @@
     <string name="history_reason_rate_limit">Cooldown safety pause</string>
     <string name="history_reason_network">Connection lost</string>
     <string name="history_reason_session">Session expired</string>
+    <string name="history_reason_webview">Web view stopped</string>
+    <string name="history_reason_selector">Page structure changed</string>
     <string name="history_empty_title">No cleanup runs yet</string>
     <string name="history_empty_desc">Every confirmed cleanup run is logged locally on your device for review or CSV export.</string>
     <string name="history_empty_cta">Try Built-in Demo</string>

@@ -13,6 +13,10 @@ sealed interface ScannerFailure {
 data class ScannerUiState(
     val isDemoMode: Boolean = true,
     val isOnline: Boolean = true,
+    /** A cleanup run owns the session WebView, so a scan cannot start (and a second cleanup cannot be confirmed). */
+    val isCleanupRunning: Boolean = false,
+    /** The start-up check that the saved TikTok session is still signed in is using the session WebView. */
+    val isSessionCheckRunning: Boolean = false,
     val isScanning: Boolean = false,
     val liveFoundCount: Int = 0,
     val searchQuery: String = "",
@@ -24,8 +28,14 @@ data class ScannerUiState(
     val isConfirmationSheetOpen: Boolean = false,
     val failure: ScannerFailure? = null,
 ) {
+    val isWebViewBusy: Boolean
+        get() = isCleanupRunning || isSessionCheckRunning
+
+    val canStartScan: Boolean
+        get() = !isScanning && !isWebViewBusy && (isDemoMode || isOnline)
+
     val canReviewAndConfirm: Boolean
-        get() = !isScanning && selectedToRemoveCount > 0 && (isDemoMode || isOnline)
+        get() = !isScanning && !isWebViewBusy && selectedToRemoveCount > 0 && (isDemoMode || isOnline)
 }
 
 sealed interface ScannerAction {

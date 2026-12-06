@@ -1,24 +1,24 @@
 [versions]
-agp = "8.9.1"
-kotlin = "2.1.0" # VERIFY
-ksp = "2.1.0-1.0.29" # VERIFY
-coreKtx = "1.15.0" # VERIFY
-coreSplashscreen = "1.0.1" # VERIFY
-lifecycle = "2.8.7" # VERIFY
-activityCompose = "1.9.3" # VERIFY
-composeBom = "2024.12.01" # VERIFY
-hilt = "2.54" # VERIFY
-hiltNavigationCompose = "1.2.0" # VERIFY
-room = "2.6.1" # VERIFY
-datastore = "1.1.1" # VERIFY
-coroutines = "1.9.0" # VERIFY
-workManager = "2.10.0" # VERIFY
+agp = "8.11.1"
+kotlin = "2.1.0"
+ksp = "2.1.0-1.0.29"
+coreKtx = "1.16.0"
+coreSplashscreen = "1.0.1"
+lifecycle = "2.9.0"
+activityCompose = "1.10.1"
+# Aligned with navigation3 1.0.1 and compileSdk 36 (2024.12.01 / Compose 1.7.x was too old for Navigation3 1.0.x).
+composeBom = "2025.12.00"
+hilt = "2.54"
+hiltNavigationCompose = "1.2.0"
+room = "2.6.1"
+datastore = "1.1.1"
+coroutines = "1.9.0"
 navigation3 = "1.0.1"
-serialization = "1.7.3" # VERIFY
-coil = "3.0.4" # VERIFY
-junit = "4.13.2" # VERIFY
-truth = "1.4.4" # VERIFY
-turbine = "1.2.0" # VERIFY
+serialization = "1.7.3"
+coil = "3.0.4"
+junit = "4.13.2"
+truth = "1.4.4"
+turbine = "1.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -40,8 +40,8 @@ androidx-compose-material-icons-core = { group = "androidx.compose.material", na
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 
-androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" } # VERIFY
-androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" } # VERIFY
+androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" }
 
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
@@ -56,7 +56,6 @@ kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
-androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }

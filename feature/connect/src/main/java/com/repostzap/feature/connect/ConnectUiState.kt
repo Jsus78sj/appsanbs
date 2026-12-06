@@ -1,6 +1,7 @@
 package com.repostzap.feature.connect
 
 import com.repostzap.core.session.host.TikTokSessionPolicy
+import com.repostzap.core.session.host.UnsupportedSocialLoginProvider
 
 data class ConnectUiState(
     val currentUrl: String = TIKTOK_LOGIN_URL,
@@ -11,15 +12,20 @@ data class ConnectUiState(
     val detectedHandle: String? = null,
     val loadErrorCode: Int? = null,
     val reloadNonce: Int = 0,
+    val blockedSocialProvider: UnsupportedSocialLoginProvider? = null,
 ) {
     val hasPageError: Boolean
         get() = loadErrorCode != null
+
+    val showSocialLoginNotice: Boolean
+        get() = blockedSocialProvider != null && !isSessionCookieDetected
 
     val canConfirmSession: Boolean
         get() = isOnline && isSessionCookieDetected && !hasPageError
 
     companion object {
         const val TIKTOK_LOGIN_URL = TikTokSessionPolicy.LOGIN_URL
+        const val TIKTOK_PHONE_EMAIL_LOGIN_URL = TikTokSessionPolicy.PHONE_OR_EMAIL_LOGIN_URL
     }
 }
 
@@ -31,6 +37,11 @@ sealed interface ConnectAction {
         val rawCookieHeader: String?,
     ) : ConnectAction
     data class PageLoadFailed(val errorCode: Int) : ConnectAction
+    data class UnsupportedSocialLoginBlocked(
+        val provider: UnsupportedSocialLoginProvider,
+    ) : ConnectAction
+    data object UsePhoneOrEmailLogin : ConnectAction
+    data object DismissSocialLoginNotice : ConnectAction
     data object RetryLoad : ConnectAction
     data object ConfirmSession : ConnectAction
     data object LaunchDemoOffline : ConnectAction

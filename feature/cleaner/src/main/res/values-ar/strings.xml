@@ -7,7 +7,14 @@
     <string name="cleaner_notif_title_running">جارٍ التنظيف بإيقاع هادئ…</string>
     <string name="cleaner_notif_title_paused">التنظيف متوقف مؤقتاً</string>
     <string name="cleaner_notif_title_safety">توقّف وقائي لحماية الحساب</string>
+    <string name="cleaner_notif_title_done">انتهى التنظيف</string>
+    <string name="cleaner_notif_title_timeout">أوقف أندرويد التنظيف</string>
+    <string name="cleaner_notif_body_timeout">بلغ أندرويد حده الزمني للعمليات الخلفية، فأوقفنا التشغيل بأمان ولم يبقَ أي إجراء ناقص. ابدأ تشغيلاً جديداً متى شئت.</string>
+    <string name="cleaner_notif_body_final">أُزيل %1$d من %2$d</string>
     <string name="cleaner_notif_body_progress">أُزيل %1$d من %2$d • الإيقاع البشري مفعّل</string>
+    <string name="cleaner_notif_action_pause">إيقاف مؤقت</string>
+    <string name="cleaner_notif_action_resume">استئناف</string>
+    <string name="cleaner_notif_action_stop">إيقاف</string>
     <string name="cleaner_pill_running">إيقاع بشري هادئ (4–9 ثوانٍ)</string>
     <string name="cleaner_pill_demo">إيقاع الوضع التجريبي</string>
     <string name="cleaner_pill_paused">متوقف مؤقتاً</string>
@@ -35,6 +42,10 @@
     <string name="cleaner_safety_session_desc">افتح جلستك المحلية وسجّل الدخول مجدداً لاستكمال التنظيف.</string>
     <string name="cleaner_safety_offline_title">انقطع الاتصال — توقّف التشغيل</string>
     <string name="cleaner_safety_offline_desc">أعد الاتصال بالإنترنت لاستئناف التنظيف بأمان.</string>
+    <string name="cleaner_safety_webview_title">توقّف عارض الويب فجأة</string>
+    <string name="cleaner_safety_webview_desc">أغلق أندرويد عارض الويب، غالباً بسبب ضغط الذاكرة، فتوقّف التنظيف. جلستك محفوظة. ابدأ من جديد عندما تكون جاهزاً.</string>
+    <string name="cleaner_safety_selector_title">تغيّرت بنية صفحة TikTok — توقّف التشغيل</string>
+    <string name="cleaner_safety_selector_desc">ظهرت عدة مقاطع متتالية بلا حالة إعادة نشر مقروءة، ما يعني أن صفحة TikTok لم تعد مطابقة لتوقعات التطبيق. أوقفنا التشغيل تفادياً لأي إجراءات بلا فائدة على حسابك. حدّث التطبيق أو حاول لاحقاً.</string>
     <string name="cleaner_cta_open_session">فتح الجلسة للتحقق</string>
     <string name="cleaner_cta_finish_today">الاكتفاء بهذا القدر اليوم</string>
     <string name="cleaner_leave_dialog_title">إيقاف التنظيف النشط؟</string>

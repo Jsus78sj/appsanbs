@@ -29,10 +29,13 @@ class InMemorySessionStateRepository @Inject constructor() : SessionStateReposit
     override fun observeSession(): Flow<ConnectedSessionInfo> = state.asStateFlow()
 
     override suspend fun markConnected(accountHandle: String?, isDemoMode: Boolean) {
-        state.update {
+        state.update { current ->
             ConnectedSessionInfo(
                 state = SessionConnectionState.CONNECTED,
-                accountHandle = accountHandle,
+                // A null handle usually means "could not read the name" (e.g. a cookie-only
+                // restore right after a process restart, where the WebView has no URL yet).
+                // It must not erase a handle that is already known.
+                accountHandle = accountHandle ?: current.accountHandle,
                 isDemoMode = isDemoMode,
             )
         }

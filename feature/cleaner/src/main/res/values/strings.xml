@@ -7,7 +7,14 @@
     <string name="cleaner_notif_title_running">Cleaning reposts gently…</string>
     <string name="cleaner_notif_title_paused">Cleanup paused</string>
     <string name="cleaner_notif_title_safety">Safety pause activated</string>
+    <string name="cleaner_notif_title_done">Cleanup finished</string>
+    <string name="cleaner_notif_title_timeout">Cleanup stopped by Android</string>
+    <string name="cleaner_notif_body_timeout">Android reached its background time limit for this run, so it was stopped safely. Nothing was left half-done — start a new run whenever you like.</string>
+    <string name="cleaner_notif_body_final">%1$d of %2$d removed</string>
     <string name="cleaner_notif_body_progress">%1$d of %2$d removed • Safe pace active</string>
+    <string name="cleaner_notif_action_pause">Pause</string>
+    <string name="cleaner_notif_action_resume">Resume</string>
+    <string name="cleaner_notif_action_stop">Stop</string>
     <string name="cleaner_pill_running">Gentle human pace active (4–9s)</string>
     <string name="cleaner_pill_demo">Demo Sandbox Pace</string>
     <string name="cleaner_pill_paused">Paused</string>
@@ -35,6 +42,10 @@
     <string name="cleaner_safety_session_desc">Open your local session and sign in again to continue cleaning.</string>
     <string name="cleaner_safety_offline_title">Connection lost — run paused</string>
     <string name="cleaner_safety_offline_desc">Reconnect to the internet to resume your cleanup safely.</string>
+    <string name="cleaner_safety_webview_title">Web view stopped unexpectedly</string>
+    <string name="cleaner_safety_webview_desc">Android closed the web view, usually because of low memory, so cleanup stopped. Your session is kept. Start again when you are ready.</string>
+    <string name="cleaner_safety_selector_title">TikTok\'s page changed — run stopped</string>
+    <string name="cleaner_safety_selector_desc">Several videos in a row did not show a readable repost state, so TikTok\'s page no longer matches what the app expects. The run stopped to avoid pointless actions on your account. Update the app, or try again later.</string>
     <string name="cleaner_cta_open_session">Open Session to Verify</string>
     <string name="cleaner_cta_finish_today">Finish for Today</string>
     <string name="cleaner_leave_dialog_title">Stop active cleanup?</string>

@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -23,12 +24,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import com.repostzap.core.designsystem.component.RepostZapOutlinedButton
 import com.repostzap.core.designsystem.component.RepostZapPrimaryButton
 import com.repostzap.core.designsystem.component.RepostZapStatusPill
+import com.repostzap.core.designsystem.component.RepostZapSurfaceCard
+import com.repostzap.core.designsystem.component.RepostZapTonalButton
 import com.repostzap.core.designsystem.component.StatusPillTone
+import com.repostzap.core.designsystem.component.SurfaceCardTone
 import com.repostzap.core.designsystem.theme.RepostZapTheme
 import com.repostzap.core.designsystem.theme.RepostZapThemeDefaults
+import com.repostzap.core.session.host.UnsupportedSocialLoginProvider
 import com.repostzap.core.ui.component.RepostZapEmptyState
 import com.repostzap.core.ui.component.RepostZapErrorState
 
@@ -133,6 +142,14 @@ fun ConnectScreen(
                 }
 
                 else -> {
+                    val blockedProvider = uiState.blockedSocialProvider
+                    if (uiState.showSocialLoginNotice && blockedProvider != null) {
+                        UnsupportedSocialLoginCard(
+                            provider = blockedProvider,
+                            onUsePhoneOrEmail = { onAction(ConnectAction.UsePhoneOrEmailLogin) },
+                            onDismiss = { onAction(ConnectAction.DismissSocialLoginNotice) },
+                        )
+                    }
                     if (uiState.isLoadingPage) {
                         LinearProgressIndicator(
                             progress = { uiState.pageProgress },
@@ -153,6 +170,54 @@ fun ConnectScreen(
     }
 }
 
+@Composable
+private fun UnsupportedSocialLoginCard(
+    provider: UnsupportedSocialLoginProvider,
+    onUsePhoneOrEmail: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = RepostZapThemeDefaults.spacing
+    val title = when (provider) {
+        UnsupportedSocialLoginProvider.GOOGLE ->
+            stringResource(id = R.string.connect_social_blocked_title_provider, stringResource(id = R.string.connect_provider_google))
+        UnsupportedSocialLoginProvider.FACEBOOK ->
+            stringResource(id = R.string.connect_social_blocked_title_provider, stringResource(id = R.string.connect_provider_facebook))
+        UnsupportedSocialLoginProvider.APPLE ->
+            stringResource(id = R.string.connect_social_blocked_title_provider, stringResource(id = R.string.connect_provider_apple))
+        UnsupportedSocialLoginProvider.OTHER ->
+            stringResource(id = R.string.connect_social_blocked_title_generic)
+    }
+
+    RepostZapSurfaceCard(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        tone = SurfaceCardTone.Warning,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(id = R.string.connect_social_blocked_desc),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            RepostZapTonalButton(
+                text = stringResource(id = R.string.connect_social_blocked_use_email),
+                onClick = onUsePhoneOrEmail,
+                modifier = Modifier.weight(1.4f),
+            )
+            RepostZapOutlinedButton(
+                text = stringResource(id = R.string.connect_social_blocked_dismiss),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
 @Preview(name = "Connect Light", showBackground = true)
 @Preview(name = "Connect Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Preview(name = "Connect Arabic RTL", locale = "ar", showBackground = true)
@@ -164,7 +229,8 @@ private fun ConnectScreenPreview() {
                 isOnline = true,
                 isLoadingPage = false,
                 pageProgress = 1f,
-                isSessionCookieDetected = true,
+                isSessionCookieDetected = false,
+                blockedSocialProvider = UnsupportedSocialLoginProvider.GOOGLE,
             ),
             onAction = {},
             onNavigateBack = {},

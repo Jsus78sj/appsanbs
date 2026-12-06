@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,10 +43,17 @@ fun RepostZapAppShell(
     widthSizeClass: WindowWidthSizeClass,
     modifier: Modifier = Modifier,
     initialKey: AppNavKey = AppNavKey.Dashboard,
+    openCleanerRequest: Pair<Int, Boolean>? = null,
     entryContentOverride: (@Composable (AppNavKey, RepostZapNavigator) -> Unit)? = null,
 ) {
     val backStack = rememberNavBackStack(initialKey)
     val navigator = remember(backStack) { RepostZapNavigator(backStack) }
+
+    LaunchedEffect(openCleanerRequest) {
+        openCleanerRequest?.let { (_, demoMode) ->
+            navigator.navigateToActiveCleaner(demoMode = demoMode)
+        }
+    }
 
     val currentKey = (backStack.lastOrNull() as? AppNavKey) ?: AppNavKey.Dashboard
     val showTopLevelChrome = currentKey.isTopLevelDestination()

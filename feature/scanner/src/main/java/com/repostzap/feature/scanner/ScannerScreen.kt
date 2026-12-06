@@ -104,7 +104,7 @@ fun ScannerScreen(
                 },
                 actions = {
                     IconButton(
-                        enabled = !uiState.isScanning && (uiState.isDemoMode || uiState.isOnline),
+                        enabled = uiState.canStartScan,
                         onClick = { onAction(ScannerAction.StartScan) },
                     ) {
                         Icon(
@@ -145,11 +145,17 @@ fun ScannerScreen(
 
         when {
             uiState.failure != null -> {
-                ScannerFailureBody(
-                    failure = uiState.failure,
-                    onAction = onAction,
+                Column(
                     modifier = Modifier.fillMaxSize().padding(contentPadding),
-                )
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    if (uiState.isWebViewBusy) WebViewBusyNotice(isCleanup = uiState.isCleanupRunning)
+                    ScannerFailureBody(
+                        failure = uiState.failure,
+                        onAction = onAction,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+                }
             }
             uiState.isScanning && uiState.totalScannedCount == 0 -> {
                 Column(
@@ -168,6 +174,7 @@ fun ScannerScreen(
                     verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
                     if (!uiState.isOnline) OfflineBanner()
+                    if (uiState.isWebViewBusy) WebViewBusyNotice(isCleanup = uiState.isCleanupRunning)
                     RepostZapEmptyState(
                         title = stringResource(id = R.string.scanner_empty_title),
                         description = stringResource(id = R.string.scanner_empty_desc),
@@ -184,6 +191,11 @@ fun ScannerScreen(
                 ) {
                     if (!uiState.isOnline) {
                         item(key = "offline_banner", contentType = "banner") { OfflineBanner() }
+                    }
+                    if (uiState.isWebViewBusy) {
+                        item(key = "webview_busy_notice", contentType = "banner") {
+                            WebViewBusyNotice(isCleanup = uiState.isCleanupRunning)
+                        }
                     }
                     if (uiState.isScanning) {
                         item(key = "live_scan_progress", contentType = "scan_progress") {
@@ -373,6 +385,25 @@ private fun RepostReviewRow(item: RepostItem, onToggle: () -> Unit) {
                 tone = if (item.markedForRemoval) StatusPillTone.Healthy else StatusPillTone.Neutral,
             )
         }
+    }
+}
+
+/** Shown while a cleanup or the start-up session check owns the session WebView: scanning is disabled until it finishes. */
+@Composable
+private fun WebViewBusyNotice(isCleanup: Boolean, modifier: Modifier = Modifier) {
+    RepostZapSurfaceCard(modifier = modifier, tone = SurfaceCardTone.Warning) {
+        Text(
+            text = stringResource(
+                id = if (isCleanup) R.string.scanner_cleanup_running_title else R.string.scanner_session_check_title,
+            ),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(
+                id = if (isCleanup) R.string.scanner_cleanup_running_desc else R.string.scanner_session_check_desc,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 

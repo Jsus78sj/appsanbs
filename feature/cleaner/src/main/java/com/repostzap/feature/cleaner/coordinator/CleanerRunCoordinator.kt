@@ -3,6 +3,7 @@ package com.repostzap.feature.cleaner.coordinator
 import com.repostzap.core.data.quota.QuotaBlockReason
 import com.repostzap.core.data.quota.QuotaConsumeResult
 import com.repostzap.core.data.quota.TimeProvider
+import com.repostzap.core.data.quota.blockReason
 import com.repostzap.core.data.repository.CleanupHistoryRepository
 import com.repostzap.core.data.repository.QuotaRepository
 import com.repostzap.core.data.repository.ScannedRepostRepository
@@ -13,6 +14,9 @@ import com.repostzap.core.model.CleanupLogEntry
 import com.repostzap.core.model.CleanupRun
 import com.repostzap.core.model.CleanupStopReason
 import com.repostzap.core.session.NetworkMonitor
+import com.repostzap.core.session.engine.AutomationGate
+import com.repostzap.core.session.engine.AutomationOwner
+import com.repostzap.core.session.engine.RemovalFailureKind
 import com.repostzap.core.session.engine.RemovalOutcome
 import com.repostzap.core.session.engine.SessionEngineResolver
 import java.util.UUID
@@ -38,6 +42,7 @@ class CleanerRunCoordinator @Inject constructor(
     private val engineResolver: SessionEngineResolver,
     private val networkMonitor: NetworkMonitor,
     private val timeProvider: TimeProvider,
+    private val automationGate: AutomationGate,
 ) {
     private val _progress = MutableStateFlow(emptyProgress())
     val progress: StateFlow<CleanerProgress> = _progress.asStateFlow()
@@ -48,18 +53,34 @@ class CleanerRunCoordinator @Inject constructor(
     private var stopRequestedByUser: Boolean = false
     private var activeJob: Job? = null
 
-    fun startRun(scope: CoroutineScope, isDemoMode: Boolean, onRunTerminated: () -> Unit = {}) {
-        if (activeJob?.isActive == true) return
+    /**
+     * Starts a run. Returns false when nothing was started: a run is already active, or a scan holds
+     * the session WebView. In the scan case [onRunTerminated] is still called, so the foreground
+     * service that asked for the run shuts itself down instead of idling with an empty notification.
+     */
+    fun startRun(scope: CoroutineScope, isDemoMode: Boolean, onRunTerminated: () -> Unit = {}): Boolean {
+        if (activeJob?.isActive == true) return false
+        // A scan and a cleanup would both drive the one retained WebView and rewrite the saved list.
+        if (!automationGate.tryAcquire(AutomationOwner.CLEANUP)) {
+            onRunTerminated()
+            return false
+        }
         stopRequestedByUser = false
         isPausedFlow.value = false
 
-        activeJob = scope.launch {
+        val job = scope.launch {
             try {
                 executeRun(isDemoMode)
             } finally {
+                // Freed before onRunTerminated so anything reacting to the end of the run can already scan.
+                automationGate.release(AutomationOwner.CLEANUP)
                 onRunTerminated()
             }
         }
+        // Covers a job cancelled before its body starts (the finally above never runs then).
+        job.invokeOnCompletion { automationGate.release(AutomationOwner.CLEANUP) }
+        activeJob = job
+        return true
     }
 
     fun pause() {
@@ -115,9 +136,11 @@ class CleanerRunCoordinator @Inject constructor(
 
         val engine = engineResolver.resolve(isDemoMode = isDemoMode)
         val removedIds = mutableListOf<String>()
+        val skippedIds = mutableListOf<String>()
         val logEntries = mutableListOf<CleanupLogEntry>()
         var removedCount = 0
         var failedCount = 0
+        var consecutiveSelectorFailures = 0
         var remainingToday = initialQuota.remainingToday
         var stopReason = CleanupStopReason.COMPLETED
         var finalPhase = CleanerPhase.COMPLETED
@@ -125,100 +148,162 @@ class CleanerRunCoordinator @Inject constructor(
         _progress.update { it.copy(phase = CleanerPhase.RUNNING, totalPlanned = targets.size) }
 
         try {
+            var stoppedRun = false
             for (item in targets) {
-                if (isPausedFlow.value) isPausedFlow.first { !it }
-                if (stopRequestedByUser) {
-                    stopReason = CleanupStopReason.USER_STOPPED
-                    finalPhase = CleanerPhase.COMPLETED
-                    break
-                }
-                if (!isDemoMode && !networkMonitor.isOnline.first()) {
-                    stopReason = CleanupStopReason.NETWORK_LOST
-                    finalPhase = CleanerPhase.COOLING_DOWN
-                    break
-                }
-                if (!isDemoMode) {
-                    when (val quotaResult = quotaRepository.consumeDailyQuota()) {
-                        is QuotaConsumeResult.Allowed -> remainingToday = quotaResult.snapshot.remainingToday
-                        is QuotaConsumeResult.Blocked -> {
-                            remainingToday = quotaResult.snapshot.remainingToday
-                            stopReason = quotaResult.reason.toStopReason()
+                var attempt = 0
+                while (attempt <= MAX_RETRIES_PER_ITEM) {
+                    if (isPausedFlow.value) isPausedFlow.first { !it }
+                    if (stopRequestedByUser) {
+                        stopReason = CleanupStopReason.USER_STOPPED
+                        finalPhase = CleanerPhase.COMPLETED
+                        stoppedRun = true
+                        break
+                    }
+                    if (!isDemoMode && !networkMonitor.isOnline.first()) {
+                        stopReason = CleanupStopReason.NETWORK_LOST
+                        finalPhase = CleanerPhase.COOLING_DOWN
+                        stoppedRun = true
+                        break
+                    }
+                    if (!isDemoMode) {
+                        // Only check here. The quota is charged after the removal succeeds, so an
+                        // attempt that fails does not cost the user one of today's removals.
+                        val quota = quotaRepository.getSnapshot()
+                        remainingToday = quota.remainingToday
+                        val blockReason = quota.blockReason()
+                        if (blockReason != null) {
+                            stopReason = blockReason.toStopReason()
                             finalPhase = CleanerPhase.COOLING_DOWN
+                            stoppedRun = true
+                            break
+                        }
+                    }
+
+                    _progress.update {
+                        it.copy(
+                            phase = CleanerPhase.RUNNING,
+                            currentAuthorHandle = item.authorHandle,
+                            currentCaptionSnippet = item.caption,
+                            remainingToday = remainingToday,
+                        )
+                    }
+
+                    val outcome = engine.removeRepost(
+                        item = item,
+                        completedInRun = removedCount,
+                        onDelayScheduled = { delaySec, _ ->
+                            _progress.update { current -> current.copy(nextActionDelaySeconds = delaySec) }
+                        },
+                    )
+
+                    when (outcome) {
+                        is RemovalOutcome.Removed -> {
+                            if (!isDemoMode) {
+                                // NonCancellable: a removal that already happened must be charged even if the user stops right now.
+                                remainingToday = withContext(NonCancellable) {
+                                    when (val charged = quotaRepository.consumeDailyQuota()) {
+                                        is QuotaConsumeResult.Allowed -> charged.snapshot.remainingToday
+                                        is QuotaConsumeResult.Blocked -> charged.snapshot.remainingToday
+                                    }
+                                }
+                            }
+                            removedCount += 1
+                            removedIds.add(item.id)
+                            consecutiveSelectorFailures = 0
+                            logEntries.add(
+                                CleanupLogEntry(
+                                    entryId = UUID.randomUUID().toString(),
+                                    runId = runId,
+                                    videoId = item.id,
+                                    videoUrl = item.videoUrl,
+                                    authorHandle = item.authorHandle,
+                                    caption = item.caption,
+                                    removedAtEpochMillis = timeProvider.nowEpochMillis(),
+                                    status = CleanupEntryStatus.REMOVED,
+                                ),
+                            )
+                            _progress.update {
+                                it.copy(
+                                    removedCount = removedCount,
+                                    lastRemovedHandle = item.authorHandle,
+                                    nextActionDelaySeconds = null,
+                                    remainingToday = remainingToday,
+                                )
+                            }
+                            break
+                        }
+                        is RemovalOutcome.AlreadyRemoved -> {
+                            // TikTok says the video is not reposted anymore: drop it from the saved
+                            // list so future runs stop visiting it, log it as skipped, and charge
+                            // nothing — nothing was actually removed.
+                            skippedIds.add(item.id)
+                            logEntries.add(
+                                CleanupLogEntry(
+                                    entryId = UUID.randomUUID().toString(),
+                                    runId = runId,
+                                    videoId = item.id,
+                                    videoUrl = item.videoUrl,
+                                    authorHandle = item.authorHandle,
+                                    caption = item.caption,
+                                    removedAtEpochMillis = timeProvider.nowEpochMillis(),
+                                    status = CleanupEntryStatus.SKIPPED_NOT_REPOSTED,
+                                ),
+                            )
+                            consecutiveSelectorFailures = 0
+                            _progress.update { it.copy(nextActionDelaySeconds = null) }
+                            break
+                        }
+                        is RemovalOutcome.SafetyBlocked -> {
+                            stopReason = outcome.stopReason
+                            finalPhase = CleanerPhase.COOLING_DOWN
+                            if (!isDemoMode &&
+                                (outcome.stopReason == CleanupStopReason.CAPTCHA_DETECTED ||
+                                    outcome.stopReason == CleanupStopReason.RATE_LIMITED)
+                            ) {
+                                quotaRepository.recordSafetyIncident(isCaptcha = outcome.stopReason == CleanupStopReason.CAPTCHA_DETECTED)
+                            }
+                            stoppedRun = true
+                            break
+                        }
+                        is RemovalOutcome.Failed -> {
+                            // Retry transient failures once (reusing the engine's human pacing delay on the next pass).
+                            if (outcome.retryable && attempt < MAX_RETRIES_PER_ITEM) {
+                                attempt += 1
+                                _progress.update { it.copy(nextActionDelaySeconds = null) }
+                                continue
+                            }
+                            failedCount += 1
+                            logEntries.add(
+                                CleanupLogEntry(
+                                    entryId = UUID.randomUUID().toString(),
+                                    runId = runId,
+                                    videoId = item.id,
+                                    videoUrl = item.videoUrl,
+                                    authorHandle = item.authorHandle,
+                                    caption = item.caption,
+                                    removedAtEpochMillis = timeProvider.nowEpochMillis(),
+                                    status = CleanupEntryStatus.FAILED,
+                                ),
+                            )
+                            // An unreadable page contract (button missing, state unreadable) on
+                            // several videos in a row means TikTok's DOM no longer matches the
+                            // selectors. Stop the whole run instead of walking the remaining
+                            // items pointlessly — that pass only adds human-like visits to
+                            // videos that can never succeed and looks hostile to TikTok.
+                            if (outcome.failureKind in SELECTOR_FAILURE_KINDS) {
+                                consecutiveSelectorFailures += 1
+                            }
+                            if (consecutiveSelectorFailures >= MAX_CONSECUTIVE_SELECTOR_FAILURES) {
+                                stopReason = CleanupStopReason.SELECTOR_MISMATCH
+                                finalPhase = CleanerPhase.COOLING_DOWN
+                                stoppedRun = true
+                            }
+                            _progress.update { it.copy(failedCount = failedCount, nextActionDelaySeconds = null) }
                             break
                         }
                     }
                 }
-
-                _progress.update {
-                    it.copy(
-                        phase = CleanerPhase.RUNNING,
-                        currentAuthorHandle = item.authorHandle,
-                        currentCaptionSnippet = item.caption,
-                        remainingToday = remainingToday,
-                    )
-                }
-
-                val outcome = engine.removeRepost(
-                    item = item,
-                    completedInRun = removedCount,
-                    onDelayScheduled = { delaySec, _ ->
-                        _progress.update { current -> current.copy(nextActionDelaySeconds = delaySec) }
-                    },
-                )
-
-                when (outcome) {
-                    is RemovalOutcome.Removed -> {
-                        removedCount += 1
-                        removedIds.add(item.id)
-                        logEntries.add(
-                            CleanupLogEntry(
-                                entryId = UUID.randomUUID().toString(),
-                                runId = runId,
-                                videoId = item.id,
-                                videoUrl = item.videoUrl,
-                                authorHandle = item.authorHandle,
-                                caption = item.caption,
-                                removedAtEpochMillis = timeProvider.nowEpochMillis(),
-                                status = CleanupEntryStatus.REMOVED,
-                            ),
-                        )
-                        _progress.update {
-                            it.copy(
-                                removedCount = removedCount,
-                                lastRemovedHandle = item.authorHandle,
-                                nextActionDelaySeconds = null,
-                                remainingToday = remainingToday,
-                            )
-                        }
-                    }
-                    is RemovalOutcome.SafetyBlocked -> {
-                        stopReason = outcome.stopReason
-                        finalPhase = CleanerPhase.COOLING_DOWN
-                        if (!isDemoMode &&
-                            (outcome.stopReason == CleanupStopReason.CAPTCHA_DETECTED ||
-                                outcome.stopReason == CleanupStopReason.RATE_LIMITED)
-                        ) {
-                            quotaRepository.recordSafetyIncident(isCaptcha = outcome.stopReason == CleanupStopReason.CAPTCHA_DETECTED)
-                        }
-                        break
-                    }
-                    is RemovalOutcome.Failed -> {
-                        failedCount += 1
-                        logEntries.add(
-                            CleanupLogEntry(
-                                entryId = UUID.randomUUID().toString(),
-                                runId = runId,
-                                videoId = item.id,
-                                videoUrl = item.videoUrl,
-                                authorHandle = item.authorHandle,
-                                caption = item.caption,
-                                removedAtEpochMillis = timeProvider.nowEpochMillis(),
-                                status = CleanupEntryStatus.FAILED,
-                            ),
-                        )
-                        _progress.update { it.copy(failedCount = failedCount, nextActionDelaySeconds = null) }
-                    }
-                }
+                if (stoppedRun) break
             }
         } catch (cancel: CancellationException) {
             if (stopRequestedByUser) {
@@ -229,8 +314,9 @@ class CleanerRunCoordinator @Inject constructor(
             }
         } finally {
             withContext(NonCancellable) {
-                if (removedIds.isNotEmpty()) scannedRepostRepository.removeItemsByIds(removedIds)
-                if (removedCount > 0 || failedCount > 0 || stopReason != CleanupStopReason.COMPLETED) {
+                val idsToDrop = removedIds + skippedIds
+                if (idsToDrop.isNotEmpty()) scannedRepostRepository.removeItemsByIds(idsToDrop)
+                if (removedCount > 0 || failedCount > 0 || skippedIds.isNotEmpty() || stopReason != CleanupStopReason.COMPLETED) {
                     cleanupHistoryRepository.saveRunWithEntries(
                         CleanupRun(runId, startedAt, timeProvider.nowEpochMillis(), targets.size, removedCount, failedCount, stopReason, isDemoMode),
                         logEntries,
@@ -259,4 +345,17 @@ class CleanerRunCoordinator @Inject constructor(
     }
 
     private fun emptyProgress(): CleanerProgress = CleanerProgress("", CleanerPhase.IDLE, 0, 0, 0, 0, null, null, null, null, null, true)
+
+    companion object {
+        internal const val MAX_RETRIES_PER_ITEM = 1
+
+        /** Stop the run after this many consecutive unreadable-page failures (see SELECTOR_MISMATCH). */
+        internal const val MAX_CONSECUTIVE_SELECTOR_FAILURES = 3
+
+        /** Failure kinds that mean "the page no longer matches what the app expects". */
+        private val SELECTOR_FAILURE_KINDS = setOf(
+            RemovalFailureKind.BUTTON_NOT_FOUND,
+            RemovalFailureKind.STATE_UNREADABLE,
+        )
+    }
 }

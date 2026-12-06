@@ -94,7 +94,8 @@ class FakeDemoSessionEngine(
         caption = caption,
         thumbnailUrl = null,
         scannedAtEpochMillis = scannedAt,
-        keepSelected = false,
+        // Safe opt-in default matching live scans: nothing is marked for removal until selected.
+        keepSelected = true,
         isDemo = true,
     )
 

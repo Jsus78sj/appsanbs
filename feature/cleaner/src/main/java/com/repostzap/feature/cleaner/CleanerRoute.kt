@@ -9,6 +9,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -41,8 +44,16 @@ fun CleanerRoute(
         viewModel.onAction(CleanerAction.BackPressed)
     }
 
+    // autoStart must fire exactly once per navigation request. LaunchedEffect alone re-fires when
+    // the activity is recreated (rotation) or when the user returns to this screen, which would
+    // start a fresh cleanup without the user pressing Start again. rememberSaveable survives
+    // recreation and resets only when this back-stack entry is truly replaced.
+    var autoStartConsumed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(autoStart, demoMode) {
-        if (autoStart) viewModel.onAction(CleanerAction.StartRequested(demoMode = demoMode))
+        if (autoStart && !autoStartConsumed) {
+            autoStartConsumed = true
+            viewModel.onAction(CleanerAction.StartRequested(demoMode = demoMode))
+        }
     }
 
     LaunchedEffect(viewModel) {

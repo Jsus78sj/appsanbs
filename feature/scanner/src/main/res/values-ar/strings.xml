@@ -37,6 +37,10 @@
     <string name="scanner_error_safety_desc">طلب TikTok تحققاً أو إعادة تسجيل دخول. افتح الجلسة للتحقق أولاً.</string>
     <string name="scanner_error_retry">إعادة الفحص</string>
     <string name="scanner_error_reconnect">فتح الجلسة</string>
+    <string name="scanner_cleanup_running_title">التنظيف قيد التشغيل</string>
+    <string name="scanner_cleanup_running_desc">الفحص متوقف حتى ينتهي التنظيف الحالي، لأن الاثنين يستخدمان نافذة الجلسة نفسها.</string>
+    <string name="scanner_session_check_title">جارٍ التحقق من جلسة TikTok</string>
+    <string name="scanner_session_check_desc">سيتوفر الفحص بعد لحظات، عند انتهاء التحقق من جلستك المحفوظة.</string>
     <string name="scanner_confirm_title">تأكيد حذف إعادات النشر</string>
     <string name="scanner_confirm_body">سيزيل RepostZap عدد %1$d إعادة نشر محددة ويحتفظ بـ %2$d بأمان، بإيقاع بشري هادئ من جلستك المحلية.</string>
     <string name="scanner_confirm_quota_note">المتبقي من حدك اليومي: %1$d من %2$d. أي متراكم يُستكمل بأمان غداً.</string>

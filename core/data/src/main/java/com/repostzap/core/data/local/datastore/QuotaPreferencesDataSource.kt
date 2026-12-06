@@ -16,14 +16,17 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 @Singleton
 class QuotaPreferencesDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
-    val ledgerFlow: Flow<QuotaLedgerState> = dataStore.data.map { prefs ->
-        prefs.toLedgerState()
-    }
+    // The referral code is generated and saved the first time the ledger is observed, so it is
+    // never blank and never a shared placeholder.
+    val ledgerFlow: Flow<QuotaLedgerState> = dataStore.data
+        .onStart { ensureReferralCode() }
+        .map { prefs -> prefs.toLedgerState() }
 
     val isDemoModeFlow: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_DEMO_MODE] ?: true
@@ -77,8 +80,16 @@ class QuotaPreferencesDataSource @Inject constructor(
             runCatching { AccountHealth.valueOf(raw) }.getOrDefault(AccountHealth.HEALTHY)
         } ?: AccountHealth.HEALTHY,
         cooldownUntilEpochMillis = this[KEY_COOLDOWN_UNTIL],
-        referralCode = this[KEY_REFERRAL_CODE] ?: DEFAULT_PLACEHOLDER_CODE,
+        referralCode = this[KEY_REFERRAL_CODE].orEmpty(),
     )
+
+    private suspend fun ensureReferralCode() {
+        dataStore.edit { prefs ->
+            if (prefs[KEY_REFERRAL_CODE].isNullOrBlank()) {
+                prefs[KEY_REFERRAL_CODE] = generateReferralCode()
+            }
+        }
+    }
 
     private fun generateReferralCode(): String {
         val suffix = UUID.randomUUID().toString().replace("-", "").take(4).uppercase()
@@ -86,7 +97,6 @@ class QuotaPreferencesDataSource @Inject constructor(
     }
 
     private companion object {
-        const val DEFAULT_PLACEHOLDER_CODE = "ZAP-0000"
         val KEY_BASE_DAILY_LIMIT = intPreferencesKey("base_daily_limit")
         val KEY_HEALTH_BONUS = intPreferencesKey("health_bonus")
         val KEY_VERIFIED_REFERRALS = intPreferencesKey("verified_referral_count")

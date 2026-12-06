@@ -33,6 +33,10 @@
     <string name="scanner_error_safety_desc">TikTok requested verification or sign-in. Open your session to verify first.</string>
     <string name="scanner_error_retry">Retry Scan</string>
     <string name="scanner_error_reconnect">Open Session</string>
+    <string name="scanner_cleanup_running_title">Cleanup is running</string>
+    <string name="scanner_cleanup_running_desc">Scanning is paused until the current cleanup finishes, because both use the same session window.</string>
+    <string name="scanner_session_check_title">Checking your TikTok session</string>
+    <string name="scanner_session_check_desc">Scanning will be available in a moment, once the check of your saved session is done.</string>
     <string name="scanner_confirm_title">Confirm Repost Removal</string>
     <string name="scanner_confirm_body">RepostZap will remove %1$d selected reposts and keep %2$d safe, running at a gentle human pace inside your local session.</string>
     <string name="scanner_confirm_quota_note">Remaining daily limit today: %1$d of %2$d. Any backlog resumes safely tomorrow.</string>

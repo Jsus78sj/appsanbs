@@ -24,6 +24,7 @@ class FakeDemoSessionEngineTest {
             val completed = awaitItem() as ScanEvent.Completed
             awaitComplete()
             assertThat(completed.items).hasSize(12)
+            assertThat(completed.items.all { it.keepSelected && !it.markedForRemoval }).isTrue()
             scannedItems = completed.items
         }
         assertThat(engine.removeRepost(scannedItems.first(), completedInRun = 0))

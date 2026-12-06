@@ -7,8 +7,13 @@ data class RepostItem(
     val caption: String,
     val thumbnailUrl: String?,
     val scannedAtEpochMillis: Long,
-    val keepSelected: Boolean = false,
+    val keepSelected: Boolean = true,
     val isDemo: Boolean = false,
+    /**
+     * Position in the scan's encounter order. All items found in one scan share the same
+     * scannedAt timestamp, so this is the secondary (stable) sort key for the saved list.
+     */
+    val displayOrder: Int = 0,
 ) {
     val markedForRemoval: Boolean
         get() = !keepSelected

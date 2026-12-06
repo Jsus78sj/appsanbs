@@ -49,6 +49,12 @@ class RepostZapNavigator(
         }
     }
 
+    /** Opens the active cleaner screen from the notification without restarting or stacking duplicates. */
+    fun navigateToActiveCleaner(demoMode: Boolean) {
+        if (currentKey is AppNavKey.Cleaner) return
+        backStack.add(AppNavKey.Cleaner(demoMode = demoMode, autoStart = false))
+    }
+
     fun navigateToHistoryAfterCleanup() {
         backStack.clear()
         backStack.add(AppNavKey.Dashboard)

@@ -82,11 +82,31 @@ class ConnectViewModel @Inject constructor(
                         isSessionCookieDetected = hasSession,
                         detectedHandle = parsedHandle,
                         loadErrorCode = null,
+                        blockedSocialProvider = if (hasSession) null else it.blockedSocialProvider,
                     )
                 }
             }
             is ConnectAction.PageLoadFailed -> {
                 localState.update { it.copy(isLoadingPage = false, loadErrorCode = action.errorCode) }
+            }
+            is ConnectAction.UnsupportedSocialLoginBlocked -> {
+                localState.update { it.copy(blockedSocialProvider = action.provider) }
+            }
+            ConnectAction.UsePhoneOrEmailLogin -> {
+                savedStateHandle[KEY_URL] = ConnectUiState.TIKTOK_PHONE_EMAIL_LOGIN_URL
+                localState.update {
+                    it.copy(
+                        currentUrl = ConnectUiState.TIKTOK_PHONE_EMAIL_LOGIN_URL,
+                        isLoadingPage = true,
+                        pageProgress = 0f,
+                        loadErrorCode = null,
+                        blockedSocialProvider = null,
+                        reloadNonce = it.reloadNonce + 1,
+                    )
+                }
+            }
+            ConnectAction.DismissSocialLoginNotice -> {
+                localState.update { it.copy(blockedSocialProvider = null) }
             }
             ConnectAction.RetryLoad -> {
                 localState.update {

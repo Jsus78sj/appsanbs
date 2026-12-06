@@ -21,6 +21,7 @@ data class ScannedRepostEntity(
     @ColumnInfo(name = "scanned_at") val scannedAtEpochMillis: Long,
     @ColumnInfo(name = "keep_selected") val keepSelected: Boolean,
     @ColumnInfo(name = "is_demo") val isDemo: Boolean,
+    @ColumnInfo(name = "display_order") val displayOrder: Int = 0,
 )
 
 @Entity(tableName = "cleanup_runs")
@@ -67,6 +68,7 @@ internal fun ScannedRepostEntity.toDomain(): RepostItem = RepostItem(
     scannedAtEpochMillis = scannedAtEpochMillis,
     keepSelected = keepSelected,
     isDemo = isDemo,
+    displayOrder = displayOrder,
 )
 
 internal fun RepostItem.toEntity(): ScannedRepostEntity = ScannedRepostEntity(
@@ -78,6 +80,7 @@ internal fun RepostItem.toEntity(): ScannedRepostEntity = ScannedRepostEntity(
     scannedAtEpochMillis = scannedAtEpochMillis,
     keepSelected = keepSelected,
     isDemo = isDemo,
+    displayOrder = displayOrder,
 )
 
 internal fun CleanupRunEntity.toDomain(): CleanupRun = CleanupRun(
